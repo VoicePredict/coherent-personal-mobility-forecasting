@@ -1,16 +1,7 @@
-#!/usr/bin/env python3
-"""Coherent personal mobility forecasting experiment.
-
-This script is intentionally self-contained: it does not import historical
-experiment notebooks or versioned experiment code. It reads trajectory CSVs,
-builds per-driver train/test splits, learns destination clusters from train
-endpoints, retrieves personal route analogues, produces several forecasting
-policies, and evaluates destination, route, LookAhead, and coherence metrics.
-"""
+"""Personal histories, candidate geometry and evaluation in a train-centred metric frame."""
 
 from __future__ import annotations
 
-import argparse
 import json
 import math
 from dataclasses import dataclass, replace
@@ -24,8 +15,6 @@ from sklearn.cluster import DBSCAN
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXP_DIR = ROOT / "config"
-OUT_DIR = ROOT / "outputs" / "private" / "base_forecast"
 
 
 def resolve_project_path(path_value: str | Path) -> Path:
@@ -201,7 +190,7 @@ def projection_for_split(
     config: dict[str, Any],
 ) -> tuple[DatasetSpec, dict[str, Any]]:
     strategy = str(config["experiment"].get("projection_strategy", "fixed")).strip().lower()
-    if strategy == "fixed" or spec.kind != "geolife":
+    if strategy == "fixed":
         crs = CRS.from_user_input(spec.epsg)
         return spec, {
             "projection_strategy": "fixed",
@@ -238,7 +227,9 @@ def path_length(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.hypot(np.diff(x), np.diff(y)).sum())
 
 
-def point_at_elapsed(trip: Trip, start_idx: int, elapsed_s: float) -> tuple[float, float, float, float]:
+def point_at_elapsed(
+    trip: Trip, start_idx: int, elapsed_s: float
+) -> tuple[float, float, float, float]:
     target_t = float(trip.t_s[start_idx] + max(0.0, elapsed_s))
     if target_t >= float(trip.t_s[-1]):
         return float(trip.x[-1]), float(trip.y[-1]), float(trip.lat[-1]), float(trip.lon[-1])
@@ -282,10 +273,12 @@ def resample_polyline_xy(points: np.ndarray, steps: int) -> np.ndarray:
     if s[-1] <= 1e-9:
         return np.repeat(points[-1:, :], int(steps), axis=0)
     targets = np.linspace(0.0, float(s[-1]), int(steps))
-    return np.column_stack([
-        np.interp(targets, s, points[:, 0]),
-        np.interp(targets, s, points[:, 1]),
-    ])
+    return np.column_stack(
+        [
+            np.interp(targets, s, points[:, 0]),
+            np.interp(targets, s, points[:, 1]),
+        ]
+    )
 
 
 def interpolate_polyline_by_distance(points: np.ndarray, distance_m: float) -> tuple[float, float]:
@@ -451,7 +444,9 @@ def beam_search_transition_route(
         path, score = item
         end_x, end_y = grid_cell_center_xy(model, path[-1])
         dst_x, dst_y = grid_cell_center_xy(model, destination_cell)
-        distance_penalty = math.exp(-euclid(end_x, end_y, dst_x, dst_y) / max(1.0, model.cell_size_m))
+        distance_penalty = math.exp(
+            -euclid(end_x, end_y, dst_x, dst_y) / max(1.0, model.cell_size_m)
+        )
         destination_bonus = 1.0 if path[-1] == destination_cell else 0.5
         return score * (0.5 + 0.5 * distance_penalty) * destination_bonus
 
@@ -461,7 +456,9 @@ def beam_search_transition_route(
     return best_path, float(best_score)
 
 
-def route_arrays_from_cells(model: GridModel, cells: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def route_arrays_from_cells(
+    model: GridModel, cells: list[str]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     xy = np.array([grid_cell_center_xy(model, cell) for cell in cells], dtype=float)
     if len(xy) == 0:
         return np.array([]), np.array([]), np.array([]), np.array([])
@@ -560,10 +557,7 @@ def load_trips(spec: DatasetSpec, config: dict[str, Any]) -> list[Trip]:
         dt = pd.Series(pd.NaT, index=df.index)
     df["timestamp"] = dt
     df = df.dropna(subset=["timestamp"]).copy()
-    df = df[
-        df["latitude"].between(-90.0, 90.0)
-        & df["longitude"].between(-180.0, 180.0)
-    ].copy()
+    df = df[df["latitude"].between(-90.0, 90.0) & df["longitude"].between(-180.0, 180.0)].copy()
 
     transformer = Transformer.from_crs("EPSG:4326", spec.epsg, always_xy=True)
     x, y = transformer.transform(df["longitude"].to_numpy(), df["latitude"].to_numpy())
@@ -669,7 +663,9 @@ def retrieve_analogues(
     analogues: list[Analogue] = []
     for train in train_trips:
         idx = observed_index(train, obs)
-        current_dist = euclid(test_trip.x[test_idx], test_trip.y[test_idx], train.x[idx], train.y[idx])
+        current_dist = euclid(
+            test_trip.x[test_idx], test_trip.y[test_idx], train.x[idx], train.y[idx]
+        )
         start_dist = euclid(test_trip.x[0], test_trip.y[0], train.x[0], train.y[0])
         dir_score = direction_score(test_trip, test_idx, train, idx)
         train_speed = trip_speed(train, 0, idx)
@@ -782,7 +778,9 @@ def cluster_scores(
         mass_score = mass[cid] / max_mass if max_mass > 0 else 0.0
         support_score = math.log1p(c.support) / math.log1p(max_support) if max_support > 0 else 0.0
         # Time support: average temporal proximity of train endpoints in this cluster.
-        member_times = [a.time_score for a in analogues if trip_to_cluster.get(int(a.trip.trip_id)) == cid]
+        member_times = [
+            a.time_score for a in analogues if trip_to_cluster.get(int(a.trip.trip_id)) == cid
+        ]
         time_score = float(np.mean(member_times)) if member_times else 0.0
         out[cid] = float(0.68 * mass_score + 0.22 * support_score + 0.10 * time_score)
     return out
@@ -811,7 +809,9 @@ def grid_destination_scores(
     start_cell = grid_cell_id(grid_model, test_trip.x[prefix_idx], test_trip.y[prefix_idx])
     max_steps = int(exp.get("grid_route_max_steps", 30))
     reach = transition_reachability(grid_model, start_cell, max_steps=max_steps)
-    max_dest_count = max(grid_model.destination_counts.values()) if grid_model.destination_counts else 1
+    max_dest_count = (
+        max(grid_model.destination_counts.values()) if grid_model.destination_counts else 1
+    )
 
     analogue_top_k = int(exp.get("destination_analogue_top_k", 15))
     analogue_mass: dict[str, float] = {}
@@ -825,7 +825,9 @@ def grid_destination_scores(
     for cell, count in grid_model.destination_counts.items():
         prior = count / max_dest_count if max_dest_count else 0.0
         reachable = reach.get(cell, 0.0)
-        analogue_score = analogue_mass.get(cell, 0.0) / max_analogue_mass if max_analogue_mass > 0 else 0.0
+        analogue_score = (
+            analogue_mass.get(cell, 0.0) / max_analogue_mass if max_analogue_mass > 0 else 0.0
+        )
         out[cell] = float(0.45 * reachable + 0.30 * prior + 0.25 * analogue_score)
     return out
 
@@ -919,7 +921,9 @@ def make_candidates(
 ) -> list[Candidate]:
     if not analogues:
         return []
-    prefix_idx = observed_index(test_trip, float(config["experiment"].get("observed_fraction", 0.66)))
+    prefix_idx = observed_index(
+        test_trip, float(config["experiment"].get("observed_fraction", 0.66))
+    )
     scores = cluster_scores(analogues, clusters, trip_to_cluster, test_trip, config)
     by_id = {c.cluster_id: c for c in clusters}
     best_cluster_id = max(scores, key=scores.get) if scores else None
@@ -1022,33 +1026,15 @@ def candidate_conflict_m(candidate: Candidate) -> float:
     return euclid(ex, ey, candidate.dest_x, candidate.dest_y)
 
 
-def select_coherent_product(candidates: list[Candidate], config: dict[str, Any]) -> Candidate | None:
-    if not candidates:
-        return None
-    threshold = float(config["experiment"].get("coherence_threshold_m", 500.0))
-
-    def score(c: Candidate) -> float:
-        conflict = candidate_conflict_m(c)
-        coherence = math.exp(-conflict / max(1.0, threshold))
-        return float(0.50 * c.dest_score + 0.35 * c.route_score + 0.15 * coherence)
-
-    coherent = [c for c in candidates if candidate_conflict_m(c) <= threshold]
-    pool = coherent if coherent else candidates
-    return max(pool, key=score)
-
-
-def select_named(candidates: list[Candidate], name: str) -> Candidate | None:
-    for c in candidates:
-        if c.name == name:
-            return c
-    return None
-
-
-def true_lookahead_point(test_trip: Trip, prefix_idx: int, lookahead_min: float) -> tuple[float, float, float, float]:
+def true_lookahead_point(
+    test_trip: Trip, prefix_idx: int, lookahead_min: float
+) -> tuple[float, float, float, float]:
     return point_at_elapsed(test_trip, prefix_idx, lookahead_min * 60.0)
 
 
-def predicted_lookahead_point(candidate: Candidate, lookahead_min: float) -> tuple[float, float, float, float]:
+def predicted_lookahead_point(
+    candidate: Candidate, lookahead_min: float
+) -> tuple[float, float, float, float]:
     if (
         candidate.lookahead_x is not None
         and candidate.lookahead_y is not None
@@ -1124,11 +1110,19 @@ def evaluate_candidate(
     pred_cluster_distance = float("nan")
     cluster_hit = 0
     if true_cluster is not None:
-        pred_cluster_distance = euclid(candidate.dest_x, candidate.dest_y, true_cluster.center_x, true_cluster.center_y)
-        cluster_hit = int(true_cluster_covered == 1 and pred_cluster_distance <= true_cluster.radius_p90_m)
+        pred_cluster_distance = euclid(
+            candidate.dest_x, candidate.dest_y, true_cluster.center_x, true_cluster.center_y
+        )
+        cluster_hit = int(
+            true_cluster_covered == 1 and pred_cluster_distance <= true_cluster.radius_p90_m
+        )
 
-    true_la_x, true_la_y, true_la_lat, true_la_lon = true_lookahead_point(test_trip, prefix_idx, lookahead_min)
-    pred_la_x, pred_la_y, pred_la_lat, pred_la_lon = predicted_lookahead_point(candidate, lookahead_min)
+    true_la_x, true_la_y, true_la_lat, true_la_lon = true_lookahead_point(
+        test_trip, prefix_idx, lookahead_min
+    )
+    pred_la_x, pred_la_y, pred_la_lat, pred_la_lon = predicted_lookahead_point(
+        candidate, lookahead_min
+    )
     la_error_m = euclid(pred_la_x, pred_la_y, true_la_x, true_la_y)
     route_acc = candidate_route_step_accuracy(
         candidate,
@@ -1187,403 +1181,3 @@ def evaluate_candidate(
         "route_destination_conflict_gt500": int(conflict_m > 500.0),
         "route_trip_id": None if candidate.route_trip is None else candidate.route_trip.trip_id,
     }
-
-
-def predict_one_trip(
-    *,
-    dataset_label: str,
-    split_label: str,
-    train_trips: list[Trip],
-    test_trips: list[Trip],
-    test_trip: Trip,
-    clusters: list[DestinationCluster],
-    trip_to_cluster: dict[int, int],
-    grid_model: GridModel | None,
-    config: dict[str, Any],
-) -> list[dict[str, Any]]:
-    prefix_idx = observed_index(test_trip, float(config["experiment"].get("observed_fraction", 0.66)))
-    analogues = retrieve_analogues(test_trip, train_trips, config)
-    candidates = make_candidates(
-        test_trip,
-        train_trips,
-        clusters,
-        trip_to_cluster,
-        analogues,
-        config,
-        grid_model=grid_model,
-    )
-    product = select_coherent_product(candidates, config)
-    abstain_threshold = float(config["experiment"].get("abstain_confidence_threshold", 0.48))
-    product_emitted = product is not None
-    abstain_emitted = product is not None and product.confidence >= abstain_threshold
-
-    selections: dict[str, tuple[Candidate | None, bool]] = {
-        "destination_only": (select_named(candidates, "destination_only"), True),
-        "route_analogue": (select_named(candidates, "route_analogue"), True),
-        "transition_grid_route": (select_named(candidates, "transition_grid_route"), True),
-        "most_frequent_destination": (select_named(candidates, "most_frequent_destination"), True),
-        "coherent_product": (product, product_emitted),
-        "coherent_abstain": (product, abstain_emitted),
-    }
-    rows = []
-    for method, (candidate, emitted) in selections.items():
-        rows.append(
-            evaluate_candidate(
-                dataset=test_trip.dataset,
-                dataset_label=dataset_label,
-                driver_id=test_trip.driver_id,
-                driver_name=test_trip.driver_name,
-                split_label=split_label,
-                method=method,
-                test_trip=test_trip,
-                prefix_idx=prefix_idx,
-                candidate=candidate,
-                emitted=emitted,
-                train_count=len(train_trips),
-                test_count=len(test_trips),
-                analogues=analogues,
-                clusters=clusters,
-                config=config,
-            )
-        )
-    return rows
-
-
-def summarize(group: pd.DataFrame) -> dict[str, Any]:
-    emitted = group[pd.to_numeric(group["emitted"], errors="coerce").fillna(0).eq(1)].copy()
-    n_total = int(len(group))
-    n_emit = int(len(emitted))
-
-    def mean_col(col: str, frame: pd.DataFrame = emitted) -> float:
-        if frame.empty or col not in frame.columns:
-            return float("nan")
-        return float(pd.to_numeric(frame[col], errors="coerce").mean())
-
-    return {
-        "n": n_total,
-        "emitted": n_emit,
-        "coverage_pct": 100.0 * n_emit / n_total if n_total else float("nan"),
-        "product_success_pct": 100.0 * mean_col("product_success"),
-        "cluster_hit_p90_all_pct": 100.0 * mean_col("cluster_hit_p90_all"),
-        "dest_within_500m_pct": 100.0 * mean_col("dest_within_500m"),
-        "dest_within_1000m_pct": 100.0 * mean_col("dest_within_1000m"),
-        "la_within_500m_pct": 100.0 * mean_col("la_within_500m"),
-        "la_within_1000m_pct": 100.0 * mean_col("la_within_1000m"),
-        "route_step_accuracy_pct": 100.0 * mean_col("route_step_accuracy"),
-        "conflict_gt500_pct": 100.0 * mean_col("route_destination_conflict_gt500"),
-        "has_train_analogue_pct": 100.0 * mean_col("has_train_analogue"),
-        "true_cluster_covered_pct": 100.0 * mean_col("true_cluster_covered_p90"),
-        "median_destination_error_m": float(pd.to_numeric(emitted["destination_error_m"], errors="coerce").median()) if n_emit else float("nan"),
-        "median_lookahead_error_m": float(pd.to_numeric(emitted["lookahead_error_m"], errors="coerce").median()) if n_emit else float("nan"),
-    }
-
-
-def write_summaries(rows: pd.DataFrame, out_dir: Path) -> None:
-    summary_specs = [
-        (["method"], "metrics_by_method.csv"),
-        (["dataset", "method"], "metrics_by_dataset_method.csv"),
-        (["dataset", "driver_id", "driver_name", "split_label", "method"], "metrics_by_driver_split_method.csv"),
-        (["split_label", "method"], "metrics_by_split_method.csv"),
-    ]
-    for cols, filename in summary_specs:
-        records = []
-        for keys, group in rows.groupby(cols, dropna=False):
-            if not isinstance(keys, tuple):
-                keys = (keys,)
-            record = dict(zip(cols, keys))
-            record.update(summarize(group))
-            records.append(record)
-        pd.DataFrame(records).sort_values(cols).to_csv(out_dir / filename, index=False)
-
-    support = rows.copy()
-    support["analogue_bucket"] = np.where(
-        pd.to_numeric(support["has_train_analogue"], errors="coerce").fillna(0).eq(1),
-        "has_train_analogue",
-        "no_train_analogue",
-    )
-    support["destination_bucket"] = np.where(
-        pd.to_numeric(support["true_cluster_covered_p90"], errors="coerce").fillna(0).eq(1),
-        "known_destination_cluster",
-        "unseen_destination_cluster",
-    )
-    records = []
-    for keys, group in support.groupby(["method", "analogue_bucket", "destination_bucket"], dropna=False):
-        record = dict(zip(["method", "analogue_bucket", "destination_bucket"], keys))
-        record.update(summarize(group))
-        records.append(record)
-    pd.DataFrame(records).sort_values(["method", "analogue_bucket", "destination_bucket"]).to_csv(
-        out_dir / "metrics_by_historical_support.csv", index=False
-    )
-
-
-def grid_artifact_records(
-    model: GridModel,
-    *,
-    train_count: int,
-    test_count: int,
-) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    n_transition_edges = sum(len(dst_counts) for dst_counts in model.transition_counts.values())
-    all_cells = set(model.cell_visit_counts) | set(model.destination_counts)
-    for src, dst_counts in model.transition_counts.items():
-        all_cells.add(src)
-        all_cells.update(dst_counts)
-    summary = {
-        "dataset": model.dataset,
-        "driver_id": model.driver_id,
-        "driver_name": model.driver_name,
-        "split_label": model.split_label,
-        "cell_size_m": model.cell_size_m,
-        "origin_x": model.origin_x,
-        "origin_y": model.origin_y,
-        "train_trip_count": train_count,
-        "test_trip_count": test_count,
-        "train_sequence_count": len(model.train_sequences_by_trip),
-        "grid_cell_count": len(all_cells),
-        "transition_edge_count": n_transition_edges,
-        "destination_cell_count": len(model.destination_counts),
-    }
-
-    transition_rows: list[dict[str, Any]] = []
-    for src, dst_counts in model.transition_counts.items():
-        total = float(sum(dst_counts.values()))
-        src_ix, src_iy = parse_cell_id(src)
-        for dst, count in sorted(dst_counts.items()):
-            dst_ix, dst_iy = parse_cell_id(dst)
-            transition_rows.append(
-                {
-                    "dataset": model.dataset,
-                    "driver_id": model.driver_id,
-                    "driver_name": model.driver_name,
-                    "split_label": model.split_label,
-                    "from_cell": src,
-                    "from_ix": src_ix,
-                    "from_iy": src_iy,
-                    "to_cell": dst,
-                    "to_ix": dst_ix,
-                    "to_iy": dst_iy,
-                    "transition_count": int(count),
-                    "transition_probability": float(count / total) if total > 0 else float("nan"),
-                }
-            )
-
-    destination_rows: list[dict[str, Any]] = []
-    total_dest = float(sum(model.destination_counts.values()))
-    for cell, count in sorted(model.destination_counts.items()):
-        ix, iy = parse_cell_id(cell)
-        x, y = grid_cell_center_xy(model, cell)
-        lat, lon = grid_cell_center_latlon(model, cell)
-        destination_rows.append(
-            {
-                "dataset": model.dataset,
-                "driver_id": model.driver_id,
-                "driver_name": model.driver_name,
-                "split_label": model.split_label,
-                "cell": cell,
-                "ix": ix,
-                "iy": iy,
-                "center_x": x,
-                "center_y": y,
-                "center_lat": lat,
-                "center_lon": lon,
-                "destination_count": int(count),
-                "destination_prior": float(count / total_dest) if total_dest > 0 else float("nan"),
-            }
-        )
-
-    cell_rows: list[dict[str, Any]] = []
-    for cell in sorted(all_cells):
-        ix, iy = parse_cell_id(cell)
-        x, y = grid_cell_center_xy(model, cell)
-        lat, lon = grid_cell_center_latlon(model, cell)
-        cell_rows.append(
-            {
-                "dataset": model.dataset,
-                "driver_id": model.driver_id,
-                "driver_name": model.driver_name,
-                "split_label": model.split_label,
-                "cell": cell,
-                "ix": ix,
-                "iy": iy,
-                "center_x": x,
-                "center_y": y,
-                "center_lat": lat,
-                "center_lon": lon,
-                "visit_count": int(model.cell_visit_counts.get(cell, 0)),
-                "destination_count": int(model.destination_counts.get(cell, 0)),
-            }
-        )
-    return summary, transition_rows, destination_rows, cell_rows
-
-
-def write_grid_artifacts(
-    out_dir: Path,
-    summaries: list[dict[str, Any]],
-    transition_rows: list[dict[str, Any]],
-    destination_rows: list[dict[str, Any]],
-    cell_rows: list[dict[str, Any]],
-) -> None:
-    grid_dir = out_dir / "grid_transition"
-    grid_dir.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(summaries).to_csv(grid_dir / "grid_model_summary.csv", index=False)
-    pd.DataFrame(transition_rows).to_csv(grid_dir / "transition_edges.csv", index=False)
-    pd.DataFrame(destination_rows).to_csv(grid_dir / "destination_priors.csv", index=False)
-    pd.DataFrame(cell_rows).to_csv(grid_dir / "grid_cells.csv", index=False)
-
-
-def run_experiment(config: dict[str, Any], args: argparse.Namespace) -> pd.DataFrame:
-    all_rows: list[dict[str, Any]] = []
-    grid_summaries: list[dict[str, Any]] = []
-    grid_transition_rows: list[dict[str, Any]] = []
-    grid_destination_rows: list[dict[str, Any]] = []
-    grid_cell_rows: list[dict[str, Any]] = []
-    min_trips = int(config["experiment"].get("min_trips_per_driver", 20))
-    train_fraction = float(config["experiment"].get("train_fraction", 0.75))
-    splits = config["experiment"].get("splits", [])
-    max_drivers = args.max_drivers_per_dataset
-    max_test_trips = args.max_test_trips_per_split
-
-    for spec in dataset_specs(config):
-        print(f"Loading {spec.name}: {project_relative_path(spec.path)}", flush=True)
-        trips = load_trips(spec, config)
-        by_driver: dict[int, list[Trip]] = {}
-        for trip in trips:
-            by_driver.setdefault(trip.driver_id, []).append(trip)
-        driver_ids = [
-            driver_id
-            for driver_id, driver_trips in sorted(by_driver.items())
-            if len(driver_trips) >= min_trips
-        ]
-        if max_drivers is not None:
-            driver_ids = driver_ids[: int(max_drivers)]
-        print(f"{spec.name}: {len(driver_ids)} eligible drivers", flush=True)
-
-        for driver_id in driver_ids:
-            driver_trips = by_driver[driver_id]
-            for split in splits:
-                split_label = str(split["label"])
-                split_mode = str(split["mode"])
-                seed = int(split.get("seed", 13))
-                train_trips, test_trips = split_driver_trips(
-                    driver_trips,
-                    split_label=split_label,
-                    split_mode=split_mode,
-                    train_fraction=train_fraction,
-                    seed=seed,
-                )
-                split_spec, projection_meta = projection_for_split(spec, train_trips, config)
-                reproject_trips(driver_trips, split_spec.epsg)
-                if max_test_trips is not None:
-                    test_trips = test_trips[: int(max_test_trips)]
-                clusters, trip_to_cluster = train_destination_clusters(
-                    train_trips,
-                    config,
-                    transformer_to_latlon=Transformer.from_crs(
-                        split_spec.epsg,
-                        "EPSG:4326",
-                        always_xy=True,
-                    ),
-                )
-                grid_model = build_grid_model(
-                    spec=split_spec,
-                    driver_id=driver_id,
-                    driver_name=driver_trips[0].driver_name if driver_trips else f"user{driver_id}",
-                    split_label=split_label,
-                    train_trips=train_trips,
-                    config=config,
-                )
-                summary, transition_rows, destination_rows, cell_rows = grid_artifact_records(
-                    grid_model,
-                    train_count=len(train_trips),
-                    test_count=len(test_trips),
-                )
-                grid_summaries.append(summary)
-                grid_transition_rows.extend(transition_rows)
-                grid_destination_rows.extend(destination_rows)
-                grid_cell_rows.extend(cell_rows)
-                print(
-                    f"{spec.name} driver={driver_id} split={split_label}: "
-                    f"train={len(train_trips)} test={len(test_trips)} "
-                    f"clusters={len(clusters)} grid_cells={summary['grid_cell_count']} "
-                    f"transition_edges={summary['transition_edge_count']}",
-                    flush=True,
-                )
-                for i, test_trip in enumerate(test_trips, start=1):
-                    rows = predict_one_trip(
-                        dataset_label=split_spec.label,
-                        split_label=split_label,
-                        train_trips=train_trips,
-                        test_trips=test_trips,
-                        test_trip=test_trip,
-                        clusters=clusters,
-                        trip_to_cluster=trip_to_cluster,
-                        grid_model=grid_model,
-                        config=config,
-                    )
-                    for row in rows:
-                        row.update(projection_meta)
-                    all_rows.extend(rows)
-                    if i % 25 == 0:
-                        print(f"  predicted {i}/{len(test_trips)}", flush=True)
-    out_dir_value = getattr(args, "grid_artifact_dir", None)
-    if out_dir_value:
-        write_grid_artifacts(
-            Path(out_dir_value),
-            grid_summaries,
-            grid_transition_rows,
-            grid_destination_rows,
-            grid_cell_rows,
-        )
-    return pd.DataFrame(all_rows)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default=str(EXP_DIR / "publication.json"))
-    parser.add_argument("--output-dir", default=str(OUT_DIR))
-    parser.add_argument("--max-drivers-per-dataset", type=int, default=None)
-    parser.add_argument("--max-test-trips-per-split", type=int, default=None)
-    parser.add_argument(
-        "--projection-strategy",
-        choices=["fixed", "train_centered_aeqd"],
-        default=None,
-        help="Override the metric projection strategy used by the forecasting model.",
-    )
-    args = parser.parse_args()
-
-    config_path = resolve_project_path(args.config)
-    config = read_config(config_path)
-    if args.projection_strategy is not None:
-        config["experiment"]["projection_strategy"] = args.projection_strategy
-    out_dir = resolve_project_path(args.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    args.grid_artifact_dir = str(out_dir)
-
-    rows = run_experiment(config, args)
-    rows.to_csv(out_dir / "trip_predictions.csv", index=False)
-    write_summaries(rows, out_dir)
-
-    report = {
-        "experiment": "coherent_personal_mobility_forecasting",
-        "config": project_relative_path(config_path),
-        "n_prediction_rows": int(len(rows)),
-        "n_cases": int(rows[["dataset", "driver_id", "split_label", "trip_id"]].drop_duplicates().shape[0]) if not rows.empty else 0,
-        "methods": sorted(rows["method"].dropna().unique().tolist()) if not rows.empty else [],
-        "outputs": [
-            "grid_transition/",
-            "trip_predictions.csv",
-            "metrics_by_method.csv",
-            "metrics_by_dataset_method.csv",
-            "metrics_by_driver_split_method.csv",
-            "metrics_by_split_method.csv",
-            "metrics_by_historical_support.csv",
-        ],
-    }
-    (out_dir / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    if not rows.empty:
-        print(pd.read_csv(out_dir / "metrics_by_method.csv").round(3).to_string(index=False), flush=True)
-    print(f"Wrote {project_relative_path(out_dir)}", flush=True)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

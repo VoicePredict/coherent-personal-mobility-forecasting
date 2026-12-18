@@ -48,13 +48,9 @@ def validate_members(archive: zipfile.ZipFile) -> dict[str, int]:
         if info.filename == f"{EXPECTED_ROOT}/User Guide-1.3.pdf":
             user_guide += 1
     if plt_files != EXPECTED_PLT_FILES:
-        raise RuntimeError(
-            f"Expected {EXPECTED_PLT_FILES} PLT files, found {plt_files}."
-        )
+        raise RuntimeError(f"Expected {EXPECTED_PLT_FILES} PLT files, found {plt_files}.")
     if label_files != EXPECTED_LABEL_FILES:
-        raise RuntimeError(
-            f"Expected {EXPECTED_LABEL_FILES} label files, found {label_files}."
-        )
+        raise RuntimeError(f"Expected {EXPECTED_LABEL_FILES} label files, found {label_files}.")
     if user_guide != 1:
         raise RuntimeError("GeoLife 1.3 User Guide was not found exactly once.")
     return {
@@ -109,22 +105,16 @@ def main() -> int:
         )
     size = archive_path.stat().st_size
     if size != EXPECTED_SIZE_BYTES:
-        raise SystemExit(
-            f"Archive size mismatch: expected {EXPECTED_SIZE_BYTES}, found {size}."
-        )
+        raise SystemExit(f"Archive size mismatch: expected {EXPECTED_SIZE_BYTES}, found {size}.")
     digest = sha256(archive_path)
     if digest != EXPECTED_SHA256:
-        raise SystemExit(
-            f"Archive SHA-256 mismatch: expected {EXPECTED_SHA256}, found {digest}."
-        )
+        raise SystemExit(f"Archive SHA-256 mismatch: expected {EXPECTED_SHA256}, found {digest}.")
 
     with zipfile.ZipFile(archive_path) as archive:
         member_counts = validate_members(archive)
         extracted_root = None
         if args.extract_to:
-            extracted_root = extract_archive(
-                archive, Path(args.extract_to), args.force_extract
-            )
+            extracted_root = extract_archive(archive, Path(args.extract_to), args.force_extract)
 
     report = {
         "status": "passed",

@@ -1,0 +1,9 @@
+dataset,panel,pct,cases,eligible,time_corrections,at_end,new
+simdrive100,chronological,33,5249,5249,0,1260,399
+simdrive100,chronological,50,5249,5249,0,2411,399
+simdrive100,chronological,66,5249,5249,0,3852,399
+simdrive100,chronological,80,5249,5249,0,5020,399
+geolife,both,33,8466,8406,0,427,1834
+geolife,both,50,8466,8375,0,877,1834
+geolife,both,66,8466,8379,0,1611,1834
+geolife,both,80,8466,8395,0,2948,1834

@@ -1,0 +1,67 @@
+{
+  "name": "SimDrive-100",
+  "license": "ODbL-1.0",
+  "attribution": "Contains information from OpenStreetMap, © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).",
+  "parts": [
+    {
+      "file": "drivers-001-010.csv.xz",
+      "rows": 1528846,
+      "trips": 2148,
+      "sha256": "29f844af083c02e3af0c547200638c8f42285070f8285d913463f4107a1f3cbc"
+    },
+    {
+      "file": "drivers-011-020.csv.xz",
+      "rows": 1768227,
+      "trips": 2225,
+      "sha256": "9bdc3a6abd4a85fb9cbe8a5e20ac4f36d34302ed24a0d2cc1687b68133552ae4"
+    },
+    {
+      "file": "drivers-021-030.csv.xz",
+      "rows": 1371176,
+      "trips": 1963,
+      "sha256": "01eb91ab4ee7a2abdda29fc5529364c5c24cb47a283e6a29bc8cafe620b7980a"
+    },
+    {
+      "file": "drivers-031-040.csv.xz",
+      "rows": 1512088,
+      "trips": 2083,
+      "sha256": "89e95166904532686cfa2e404f2df2ceaf15c5044d9f81df49af8f3a822a025e"
+    },
+    {
+      "file": "drivers-041-050.csv.xz",
+      "rows": 1487359,
+      "trips": 2025,
+      "sha256": "498840c3868c29a26a7085a3cc61188ee7279aeda9e2363c715edfb128c466b9"
+    },
+    {
+      "file": "drivers-051-060.csv.xz",
+      "rows": 1803685,
+      "trips": 2045,
+      "sha256": "63c63cd055d4aa97199040de25321bf8c6746e3c639301010dddc4f0742a1591"
+    },
+    {
+      "file": "drivers-061-070.csv.xz",
+      "rows": 1369789,
+      "trips": 1984,
+      "sha256": "5786b52cc4da580b084d47c4da798d8d6c909f391aacf57fdb203a1928838946"
+    },
+    {
+      "file": "drivers-071-080.csv.xz",
+      "rows": 1627127,
+      "trips": 1964,
+      "sha256": "9e5e82a0d20dda0073f32b787432583ff5842c4207779c3eac4bc454f5ade2da"
+    },
+    {
+      "file": "drivers-081-090.csv.xz",
+      "rows": 1864148,
+      "trips": 2270,
+      "sha256": "0ba9ecf93db4080281405213a9d05f728dd0d9585f19b45b14e7d20aca7f118e"
+    },
+    {
+      "file": "drivers-091-100.csv.xz",
+      "rows": 1591450,
+      "trips": 2134,
+      "sha256": "76e3ac3582c81aeb7fae9baa96b96c59a6eaf2fe8eef161fe424d9b8efbc8594"
+    }
+  ]
+}

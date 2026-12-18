@@ -103,15 +103,9 @@ def main() -> int:
     if seen_users != selected_users:
         fail("User IDs in the prepared CSV differ from the preparation summary.")
     if len(seen_trips) != expected_trips:
-        fail(
-            f"Prepared trip count mismatch: expected {expected_trips}, "
-            f"found {len(seen_trips)}."
-        )
+        fail(f"Prepared trip count mismatch: expected {expected_trips}, found {len(seen_trips)}.")
     if point_rows != expected_points:
-        fail(
-            f"Prepared point-row mismatch: expected {expected_points}, "
-            f"found {point_rows}."
-        )
+        fail(f"Prepared point-row mismatch: expected {expected_points}, found {point_rows}.")
 
     report = {
         "status": "passed",

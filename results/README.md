@@ -1,23 +1,34 @@
-# Coordinate-Free Reference Results
+# Aggregate reference tables
 
-The tracked files under `reference/` are the aggregate outputs used in the
-article and by `scripts/validate_public_results.py`.
+The [CSV files](reference/) contain aggregate statistics only. For the primary comparison in [retrieval_metrics.csv](reference/retrieval_metrics.csv), use `group=all`, `scope=all`, `policy=q048` and the following panels:
 
-- `reference/final_admissible/` contains policy metrics, confidence operating
-  points, risk--coverage tables, support strata, start-gap sensitivity,
-  development-user exclusion, temporal sensitivity, and paired bootstrap
-  intervals.
-- `reference/top15_baseline/` contains the admissibility-matched top-15
-  route-retrieval baseline, selected-rank counts, comparisons with the
-  single-analogue diagnostic, and paired bootstrap intervals.
-- `reference/submission_diagnostics/` contains the four-configuration
-  ablation, coherent--retrieval emission decomposition, common-emission
-  metrics, candidate-family frequencies, temporal-availability audit, target
-  endpoint use, and evaluation-region radii.
-- `reference/journal_review_controls/` contains the same-pool fixed-family
-  selector, the paired chronological comparison with top-15 retrieval, and
-  short-horizon results restricted to targets observed inside the recording.
+| Dataset | Panel | Histories | Cases |
+| --- | --- | ---: | ---: |
+| geolife | both | 103 | 8,466 |
+| simdrive100 | chronological | 100 | 5,249 |
 
-No tracked file contains latitude, longitude, projected coordinates, route
-geometry, or per-case GeoLife predictions. Fresh coordinate-bearing results
-are created only under the ignored `outputs/private/` directory.
+GeoLife contributes 4,233 cases per split. A case refers to a trip **under a particular split**, not necessarily a distinct recording. The same individual can contribute to both splits. The panels with suffixes `_nondev` and `_release_test` restrict the summaries to 90 GeoLife users and 15 simulated drivers respectively. They are sensitivity checks, not independent replications.
+
+## Definitions
+
+- `admissible`: issue the highest-ranked geometrically valid candidate if one exists. `q048`: additionally require evidence of at least 0.48. The top-15 control uses admissibility only under both comparisons.
+- `known` / `new`: at least one / no training endpoint within 200 m of the actual destination. This retrospective grouping differs from the EAD criterion. `interior`: the recording continues beyond the five-minute target.
+- `ead`: for the training region whose centre is nearest to the actual endpoint, the radius is the larger of 200 m and the 90th percentile of training distances to that centre. If the true endpoint is in this region, the prediction must fall in it too. Otherwise the tolerance is 1 km from the true endpoint.
+- `dest*` and `short*`: fixed-radius destination and five-minute position accuracy. If the trip has already ended, the reference position is its endpoint. `route`: fraction of ten corresponding route samples within 350 m. `route9` omits the first sample.
+- `scope=all` includes abstentions as zero. `common` restricts evaluation to forecasts issued by both methods. Unprefixed performance columns in the main comparison are percentages averaged over users. `pooled_*` weights cases equally; `accepted_pooled_*` uses only issued forecasts. `cases`, `issued` and `users` are counts.
+- Paired differences are **left minus right**, in percentage points, with percentile intervals from 10,000 paired resamples of individuals (seed 20261020).
+
+## File groups
+
+| Prefix | Contents |
+| --- | --- |
+| retrieval | Metrics, paired differences and four mutually exclusive emission groups |
+| confidence | Thresholds, matched issuance budgets (pooled accepted percentages) and normalized areas under the risk–coverage curves (fractions, lower is better) |
+| families | Counts by winning family before and after the threshold |
+| ablation | Family removal, ranking and start-gap checks; no refitting |
+| prefix | Prefix fractions, paired contrasts and case counts; `at_end` includes equality at the five-minute boundary |
+| weights | One-block perturbations, paired contrasts and quality at the original number of issued forecasts |
+| geolife_joint | Full GeoLife Joint Transformer results and selective motion_rank minus Joint Transformer |
+| city | SimDrive-100 and the Beijing subset of GeoLife; differences are paired within the same city and split |
+
+For city comparisons, `q048` describes motion_rank only. Joint Transformer is a study-specific neural control. [TransGTE](https://github.com/qzl408011458/TransGTE/tree/1c4e72f6dbc68e9bf385c68925f6ed971de83fc4) uses the authors' destination model with city-specific input preparation. Empty cells indicate outputs that the model does not predict. The neural tables are reference results, not outputs of the personal forecast scripts; model training and checkpoints are not included.

@@ -1,56 +1,24 @@
-# Data Preparation
+# Inputs
 
-Only the project-generated GTA-V input is tracked. GeoLife is acquired from
-Microsoft by the user and remains local.
+[SimDrive-100](simdrive100/) is included. Each partition is verified against the manifest before use.
 
-## GeoLife 1.3
+## GeoLife GPS Trajectories, release 1.3
 
-Run either:
-
-```bash
-.venv/bin/python scripts/setup_geolife.py --accept-license
-```
-
-or:
+Obtain the dataset from [Microsoft Research](https://www.microsoft.com/en-us/download/details.aspx?id=52367) under its own terms. Choose **one** of these preparation methods from the repository root:
 
 ```bash
-.venv/bin/python scripts/setup_geolife.py \
-  --archive "/path/to/Geolife Trajectories 1.3.zip"
+# Download after accepting the Microsoft terms
+python scripts/setup_geolife.py --accept-license
+
+# Or use an existing archive
+python scripts/setup_geolife.py --archive "data/private/Geolife Trajectories 1.3.zip"
+
+# Or use the extracted directory containing Data/
+python scripts/setup_geolife.py --raw-root "data/private/Geolife Trajectories 1.3"
 ```
 
-For an already extracted release, pass `--raw-root` instead of `--archive`.
+The expected ZIP is 313,164,406 bytes, SHA-256 `1107c5ac064d0a23c8d021a8736a77e53abc75b227062e6260342c6a8d86bdb6`. The archive modes verify this digest. An extracted directory can only be checked for structure and counts: 182 user directories, 18,670 PLT files and 69 label files.
 
-The script performs the following checks before any model input is created:
+One PLT file is one trip. If a disallowed mode is explicitly labelled, the entire trip is excluded. Allowed modes are train, taxi, walk, bus, subway, car, bike and unknown. Recording gaps and high implied speeds are audited, not used to split trips. The inclusion thresholds are ten valid points, at least five minutes and at least 20 eligible trips per person. The study input has 103 users, 16,764 trips and 23,608,980 observations.
 
-1. exact archive size and SHA-256;
-2. safe ZIP member paths and the expected release root;
-3. 182 user directories, 18,670 PLT files, and 69 label files;
-4. one original PLT file per trip, without segmentation or downsampling;
-5. at least 10 valid points and at least 5 min duration per retained trip;
-6. complete-trip removal if an explicit air or water label occurs;
-7. at least 20 eligible trips per retained user.
-
-Car, taxi, bus, walking, cycling, subway, train, and unlabeled (`unknown`)
-trajectories are retained. The mode attached to each point is obtained from
-the supplied interval labels. A trip's descriptive modal label is its most
-frequent known point label, or `unknown` if no known label is present.
-
-The source-preparation procedure yields 103 eligible users and 16,764 retained
-GeoLife trips. The two split protocols produce 8,466 GeoLife evaluation cases.
-
-Generated paths, relative to the repository root:
-
-```text
-data/private/Geolife Trajectories 1.3.zip
-data/private/geolife-1.3/Geolife Trajectories 1.3/
-outputs/private/source_preparation/private/geolife_source.csv.gz
-outputs/private/source_preparation/private/source_trajectory_audit.csv
-```
-
-All are ignored by Git and must remain uncommitted.
-
-## GTA-V
-
-The tracked compressed input is `data/raw/trips_lines_GTA.csv.gz`. The
-forecasting launcher normalizes decimal-comma coordinates and in-game time,
-then applies the same minimum trip-count, point-count, and duration rules.
+Intermediate files are written to `outputs/private/source_preparation/`. Pass `--force-prepare` to rebuild the local export after changing the input. Keep all GeoLife inputs, processed files and case-level outputs private.

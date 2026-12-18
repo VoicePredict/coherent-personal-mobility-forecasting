@@ -110,9 +110,7 @@ def parse_point(fields: list[str]) -> Point | None:
     try:
         latitude = float(fields[0])
         longitude = float(fields[1])
-        timestamp = datetime.fromisoformat(
-            f"{fields[5].strip()} {fields[6].strip()}"
-        )
+        timestamp = datetime.fromisoformat(f"{fields[5].strip()} {fields[6].strip()}")
     except (TypeError, ValueError):
         return None
     if not (-90.0 <= latitude <= 90.0 and -180.0 <= longitude <= 180.0):
@@ -145,10 +143,7 @@ def haversine_m(a: Point, b: Point) -> float:
     lat2 = math.radians(b.latitude)
     dlat = lat2 - lat1
     dlon = math.radians(b.longitude - a.longitude)
-    value = (
-        math.sin(dlat / 2.0) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2.0) ** 2
-    )
+    value = math.sin(dlat / 2.0) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2.0) ** 2
     return 2.0 * EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(value)))
 
 
@@ -171,8 +166,6 @@ def inspect_trajectory(
     raw_rows = 0
     valid_points = 0
     invalid_rows = 0
-    first_time: datetime | None = None
-    last_time: datetime | None = None
     minimum_time: datetime | None = None
     maximum_time: datetime | None = None
     previous: Point | None = None
@@ -193,18 +186,11 @@ def inspect_trajectory(
                 invalid_rows += 1
                 continue
             valid_points += 1
-            if first_time is None:
-                first_time = point.timestamp
-            last_time = point.timestamp
             minimum_time = (
-                point.timestamp
-                if minimum_time is None
-                else min(minimum_time, point.timestamp)
+                point.timestamp if minimum_time is None else min(minimum_time, point.timestamp)
             )
             maximum_time = (
-                point.timestamp
-                if maximum_time is None
-                else max(maximum_time, point.timestamp)
+                point.timestamp if maximum_time is None else max(maximum_time, point.timestamp)
             )
             mode_counts[mode_at(point.timestamp, intervals, starts)] += 1
             if previous is not None:
@@ -224,9 +210,7 @@ def inspect_trajectory(
         else 0.0
     )
     known_modes = sorted(mode for mode in mode_counts if mode != "unknown")
-    disallowed_modes = sorted(
-        set(known_modes).difference(selection["allowed_modes"])
-    )
+    disallowed_modes = sorted(set(known_modes).difference(selection["allowed_modes"]))
     status = "eligible"
     reason = "retained"
     if valid_points == 0:
@@ -252,9 +236,7 @@ def inspect_trajectory(
         "known_modes": "|".join(known_modes),
         "disallowed_modes": "|".join(disallowed_modes),
         "labelled_point_share": (
-            1.0 - mode_counts.get("unknown", 0) / valid_points
-            if valid_points
-            else 0.0
+            1.0 - mode_counts.get("unknown", 0) / valid_points if valid_points else 0.0
         ),
         "duplicate_or_nonpositive_time_steps": nonpositive_steps,
         "max_recording_gap_s": max_gap_s,
@@ -374,19 +356,11 @@ def main() -> int:
     config_path = Path(args.config).expanduser().resolve()
     config = json.loads(config_path.read_text(encoding="utf-8"))
     selection = dict(config["data_selection"])
-    selection["allowed_modes"] = {
-        normalize_mode(value) for value in selection["allowed_modes"]
-    }
-    raw_root = resolve_raw_root(
-        args.raw_root, str(selection["archive_root_directory"])
-    )
+    selection["allowed_modes"] = {normalize_mode(value) for value in selection["allowed_modes"]}
+    raw_root = resolve_raw_root(args.raw_root, str(selection["archive_root_directory"]))
     data_root = raw_root / "Data"
     all_user_dirs = sorted(
-        (
-            path
-            for path in data_root.iterdir()
-            if path.is_dir() and path.name.isdigit()
-        ),
+        (path for path in data_root.iterdir() if path.is_dir() and path.name.isdigit()),
         key=lambda path: int(path.name),
     )
     total_plt_files = sum(
@@ -401,8 +375,7 @@ def main() -> int:
     observed_counts = (len(all_user_dirs), total_plt_files, total_label_files)
     if observed_counts != expected_counts:
         raise RuntimeError(
-            f"GeoLife source count mismatch: expected {expected_counts}, "
-            f"found {observed_counts}."
+            f"GeoLife source count mismatch: expected {expected_counts}, found {observed_counts}."
         )
 
     requested = set(args.user_id)
@@ -411,9 +384,7 @@ def main() -> int:
         missing = sorted(requested - available)
         if missing:
             raise RuntimeError(f"Requested GeoLife users do not exist: {missing}")
-        scanned_user_dirs = [
-            path for path in all_user_dirs if int(path.name) in requested
-        ]
+        scanned_user_dirs = [path for path in all_user_dirs if int(path.name) in requested]
         scan_scope = "requested_users"
     else:
         scanned_user_dirs = all_user_dirs
@@ -441,21 +412,16 @@ def main() -> int:
     eligible_counts = Counter(int(row["user_id"]) for row in eligible)
     minimum = int(selection["min_eligible_trajectories_per_user"])
     selected_users = sorted(
-        user_id
-        for user_id, count in eligible_counts.items()
-        if count >= minimum
+        user_id for user_id, count in eligible_counts.items() if count >= minimum
     )
     if requested:
         insufficient = sorted(requested - set(selected_users))
         if insufficient:
             raise RuntimeError(
-                f"Requested users fail the unchanged minimum-history rule: "
-                f"{insufficient}"
+                f"Requested users fail the unchanged minimum-history rule: {insufficient}"
             )
     selected_user_set = set(selected_users)
-    selected = [
-        row for row in eligible if int(row["user_id"]) in selected_user_set
-    ]
+    selected = [row for row in eligible if int(row["user_id"]) in selected_user_set]
     if not selected:
         raise RuntimeError("No trajectories remain after the unchanged filters.")
 
@@ -497,8 +463,7 @@ def main() -> int:
         },
         "quality_audit_selected": {
             "trajectories_with_nonpositive_time_steps": sum(
-                int(row["duplicate_or_nonpositive_time_steps"]) > 0
-                for row in selected
+                int(row["duplicate_or_nonpositive_time_steps"]) > 0 for row in selected
             ),
             "trajectories_with_gap_over_1h": sum(
                 float(row["max_recording_gap_s"]) > 3600.0 for row in selected
