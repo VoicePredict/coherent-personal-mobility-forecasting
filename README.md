@@ -34,6 +34,12 @@ The first command downloads and verifies the archive, then prepares the private 
 
 The reference calculations used Linux x86-64, CPython 3.10.12, NumPy 2.0.2 and PROJ 9.3.0. The optional `--check` compares full-cohort retrieval metrics, paired intervals and emission counts against the [reference tables](results/reference/). It reports discrepancies rather than rounding them away. At the exact boundary of a learned region, floating-point distance calculations can change EAD on other platforms. See [reproduction details](scripts/README.md).
 
+## Reproducing the manuscript
+
+The [reproduction guide](scripts/REPRODUCTION.md) covers the primary comparisons, the two restricted cohorts, masking and timing checks, the soft-coherence diagnostic, observation fractions, score weights, and shared neural predictors. It includes a crosswalk from manuscript sections to [reference CSVs](results/reference/). The personal forecast does not require PyTorch.
+
+After both primary runs above, `python scripts/publication.py --check` rebuilds and checks the primary tables, including the supplementary cohorts and ablations. The [SimDrive-100 stop groups](data/simdrive100/evaluation/stops.csv) are used only in the retrospective report. They are never supplied to a forecaster.
+
 ## Main results
 
 At a 66% observed prefix and an evidence threshold of 0.48:

@@ -22,9 +22,15 @@ Each XZ-compressed CSV contains ten complete driver histories. Files have a head
 
 Group by driver and trip, then order by timestamp. Use elapsed seconds for interpolation and Europe/Berlin local departure time for time-of-day similarity. The chronological split uses the earliest floor(0.75 × trip count) trips per driver for training. This yields 15,592 training and 5,249 test trips.
 
+## Evaluation-only stop groups
+
+[evaluation/stops.csv](evaluation/stops.csv) assigns the retained simulated trips to anonymous arrival groups for the retrospective stop analysis. Join on **both** `driver_id` and `trip_id`. Groups are numbered independently per driver by first appearance in increasing trip ID order. Equal numbers across drivers have no meaning. The file contains neither original parking identifiers nor place types. It is not a GPS input. The [manifest](manifest.json) records its checksum separately from the trajectory partitions.
+
+Drivers 86–100 formed the simulation's designated test group. The resulting 821 chronological cases are a sensitivity analysis within the published cohort, not a second dataset.
+
 ## Licence and attribution
 
-SimDrive-100 is made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The ten partitions constitute the full machine-readable database.
+SimDrive-100 is made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The release comprises the ten GPS partitions and the evaluation-only stop groups.
 
 Contains information from OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL 1.0. Map data obtained from [Geofabrik](https://download.geofabrik.de/europe/germany/berlin/).
 

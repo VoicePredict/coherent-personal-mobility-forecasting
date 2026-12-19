@@ -1,5 +1,10 @@
 {
   "name": "SimDrive-100",
+  "evaluation_only": {
+    "file": "evaluation/stops.csv",
+    "rows": 20841,
+    "sha256": "f06f5ffb81dc59ee50453dc657e8e1141494782007f25f78c665c867f61a467f"
+  },
   "license": "ODbL-1.0",
   "attribution": "Contains information from OpenStreetMap, © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).",
   "parts": [

@@ -1,5 +1,7 @@
 # Running the evaluation
 
+For the complete set of tables, including neural training, restricted cohorts and the post-selection diagnostics, see the [manuscript reproduction guide](REPRODUCTION.md).
+
 From the repository root, install [the pinned dependencies](../requirements.lock.txt) and follow [the input instructions](../data/README.md). Use a normal interpreter, without `-O`, so numerical and training-only assertions remain active.
 
 ## Primary experiment

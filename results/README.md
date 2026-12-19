@@ -30,5 +30,10 @@ GeoLife contributes 4,233 cases per split. A case refers to a trip **under a par
 | weights | One-block perturbations, paired contrasts and quality at the original number of issued forecasts |
 | geolife_joint | Full GeoLife Joint Transformer results and selective motion_rank minus Joint Transformer |
 | city | SimDrive-100 and the Beijing subset of GeoLife; differences are paired within the same city and split |
+| masking | Number of paired masked/original first-query checks and chronological checks; affected counts refer to training exclusions |
+| winner_changes | Changes of winner before evidence filtering with and without the soft coherence term; exact ties on the same suffix |
+| soft_dest250 | Selective full minus no-soft destination accuracy at 250 m, equal-user differences in percentage points |
+| stop_audit | Counts of lost and gained hits, reference stop matches and median errors (metres) on SimDrive-100 |
+| exposure | Personally new cases split by the presence of a different user's outer training endpoint within 200 m; all-case EAD with equal user weights |
 
-For city comparisons, `q048` describes motion_rank only. Joint Transformer is a study-specific neural control. [TransGTE](https://github.com/qzl408011458/TransGTE/tree/1c4e72f6dbc68e9bf385c68925f6ed971de83fc4) uses the authors' destination model with city-specific input preparation. Empty cells indicate outputs that the model does not predict. The neural tables are reference results, not outputs of the personal forecast scripts; model training and checkpoints are not included.
+For city comparisons, `q048` describes motion_rank only. Joint Transformer is a study-specific neural control. [TransGTE](https://github.com/qzl408011458/TransGTE/tree/1c4e72f6dbc68e9bf385c68925f6ed971de83fc4) uses the authors' destination model with city-specific input preparation. Empty cells indicate outputs that the model does not predict. The [training and scoring instructions](../scripts/REPRODUCTION.md) cover both controls. No pretrained checkpoints are distributed.

@@ -79,6 +79,52 @@ def route_id(y):
     return (y.family, y.dest_x, y.dest_y, None if y.route_trip is None else y.route_trip.trip_id)
 
 
+def check_mask(masked, original):
+    """Audit the first test query in each personal split. Never replace a decision."""
+    if masked.keys() != original.keys():
+        raise ValueError("Masking changed the set of methods")
+    for arm, choice in masked.items():
+        other = original[arm]
+        if (choice is None) != (other is None):
+            raise ValueError(f"{arm}: masking changed availability")
+        if choice is None:
+            continue
+        left, right = choice[0], other[0]
+        if (
+            route_id(left) != route_id(right)
+            or left.route_index != right.route_index
+            or choice[1].confidence != other[1].confidence
+            or left.dest_score != right.dest_score
+            or left.route_score != right.route_score
+        ):
+            raise ValueError(f"{arm}: masking changed selection or evidence")
+        for field in ("route_x", "route_y", "lookahead_x", "lookahead_y"):
+            np.testing.assert_equal(getattr(left, field), getattr(right, field))
+
+
+def soft_diagnostic(choices, trip, regions):
+    """Post-selection audit only. Store private keys for a later join, never stop labels."""
+    a, b = choices[FROZEN], choices["no_soft"]
+    if (a is None) != (b is None):
+        raise ValueError("A score change cannot affect geometric admissibility")
+    if a is None:
+        return dict(changed=0, suffix_tie=0)
+    y, z = a[0], b[0]
+    changed = route_id(y) != route_id(z)
+    same = y.route_trip is not None and y.route_trip is z.route_trip
+    tied = 0.50 * y.dest_score + 0.35 * y.route_score == 0.50 * z.dest_score + 0.35 * z.route_score
+    out = dict(changed=int(changed), suffix_tie=int(changed and same and tied))
+    if trip.dataset == "simdrive100":
+        members = next((c.train_trip_ids for c in regions if c.cluster_id == z.cluster_id), ())
+        out.update(
+            full_error=M.euclid(*trip.endpoint_xy, y.dest_x, y.dest_y),
+            reduced_error=M.euclid(*trip.endpoint_xy, z.dest_x, z.dest_y),
+            source_trip=y.route_trip.trip_id if y.route_trip is not None else -1,
+            region_members=";".join(map(str, sorted(members))),
+        )
+    return out
+
+
 def structures(trips, tr, uid, label, cfg):
     crs = M.train_centered_aeqd_crs(tr)[0]
     M.reproject_trips(trips, crs)
@@ -118,7 +164,7 @@ def worker(args):
         if weights:
             pieces = sensitivity.training_q(train, base[5])
         ends = [a.start_time + pd.Timedelta(seconds=a.t_s[-1]) for a in train]
-        for t in test:
+        for j, t in enumerate(test):
             i = M.observed_index(t, frac)
             until = t.start_time + pd.Timedelta(seconds=t.t_s[i])
             tr = train
@@ -131,6 +177,11 @@ def worker(args):
             choices, order = P.decisions(
                 P.masked(t, i), i, tr, regs, labels, grid, cfg, suffix, lib, project, abl
             )
+            if j == 0:
+                original, _ = P.decisions(
+                    t, i, tr, regs, labels, grid, cfg, suffix, lib, project, abl
+                )
+                check_mask(choices, original)
             if weights:
                 refs = pieces if tr is train else sensitivity.training_q(tr, lib)
                 choices.update(
@@ -162,6 +213,7 @@ def worker(args):
                 novel=min(M.euclid(*a.endpoint_xy, *t.endpoint_xy) for a in tr) > 200.0,
             )
             cache = {}
+            audit = soft_diagnostic(choices, t, regs) if abl else {}
             for name, item in choices.items():
                 y = item[0] if item else None
                 ident = route_id(y)
@@ -170,6 +222,8 @@ def worker(args):
                 rows.append(
                     dict(
                         **meta,
+                        **(audit if name == FROZEN else {}),
+                        mask_checked=int(j == 0),
                         arm=name,
                         family=P.family(y),
                         q=item[1].confidence if item else 0.0,

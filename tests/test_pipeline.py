@@ -5,19 +5,24 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from collections import defaultdict
 from dataclasses import replace
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import forecasting as M
 import motion_rank as P
 import report
 import run_motion as run
 import sensitivity
+from neural_data import prefix
+from neural_score import medoid, shared_endpoints
+import neural_report
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def fixture():
@@ -49,6 +54,78 @@ def motion(score=0.6):
 
 
 class PublicationTests(unittest.TestCase):
+    def test_evaluation_only_labels(self):
+        root = ROOT / "data/simdrive100"
+        info = json.loads((root / "manifest.json").read_text())["evaluation_only"]
+        path = root / info["file"]
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), info["sha256"])
+        frame = pd.read_csv(path)
+        self.assertEqual(list(frame), ["driver_id", "trip_id", "stop_group"])
+        self.assertEqual(len(frame), info["rows"])
+        self.assertFalse(frame.duplicated(["driver_id", "trip_id"]).any())
+        self.assertEqual(frame.driver_id.nunique(), 100)
+        self.assertTrue(frame.stop_group.gt(0).all())
+
+    def test_audit_rejects_changed_forecasts(self):
+        y = motion()
+        original = {"selected": (y, y, 0.0)}
+        run.check_mask(original, original)
+        for altered in [
+            None,
+            (y, replace(y, confidence=0.1), 0.0),
+            (replace(y, dest_score=0.5), y, 0.0),
+        ]:
+            with self.assertRaises(ValueError):
+                run.check_mask({"selected": altered}, original)
+
+    def test_neural_inputs(self):
+        t = fixture()
+        t = replace(t, lon=t.lon + 0.4, lat=t.lat + 0.5)
+        j, g = prefix(t, False, "simdrive100")
+        self.assertNotIn("target", j)
+        self.assertNotIn("dest", g)
+        i = M.observed_index(t, 0.66)
+        self.assertEqual(j["prefix"], i + 1)
+        mask_j, mask_g = prefix(P.masked(t, i), False, "simdrive100")
+        np.testing.assert_array_equal(j["local_seq"], mask_j["local_seq"])
+        np.testing.assert_array_equal(g["ids"], mask_g["ids"])
+        self.assertEqual(prefix(t, True, "simdrive100")[0]["target"].shape, (10, 2))
+
+    def test_joint_medoid(self):
+        x = np.zeros((5, 1, 10, 2))
+        x[:, 0, -1, 0] = [0.0, 100.0, 1.0, 3.0, 5.0]
+        np.testing.assert_array_equal(medoid(x), x[3])
+        x[0, 0, 0, 0] = np.nan
+        with self.assertRaises(ValueError):
+            medoid(x)
+
+    def test_paired_neural_report_counts_abstention_as_zero(self):
+        x = pd.DataFrame(
+            dict(
+                driver_id=[1, 1, 2, 2],
+                issued=[1, 0, 0, 1],
+                novel=[False, True, False, True],
+                interior=[True, False, False, True],
+                split_label=["chronological", "random_seed13"] * 2,
+            )
+        )
+        for col in neural_report.NAMES:
+            x["motion_rank_" + col] = x.issued.astype(float)
+            x["Joint_Transformer_" + col] = 1.0
+        tables = defaultdict(list)
+        neural_report.joint(x, tables)
+        perf = tables["geolife_joint_metrics"][0]
+        self.assertEqual((perf["cases"], perf["issued"], perf["ead"]), (4, 4, 100.0))
+        self.assertEqual(tables["geolife_joint_paired"][0]["delta_pp"], -50.0)
+
+    def test_other_history_only(self):
+        x = pd.DataFrame(dict(driver_id=[1, 2], tx=[0.0, 0.0], ty=[0.0, 0.0], novel=[True, True]))
+        source = pd.DataFrame(
+            dict(uid=[1, 1, 2, 2], lon=[0.0, 0.0, 1.0, 1.0], lat=[0.0, 0.0, 1.0, 1.0])
+        )
+        z = shared_endpoints(x, source, {1: 3857, 2: 3857})
+        self.assertEqual(z.shared.tolist(), [False, True])
+
     def test_release_manifest(self):
         base = ROOT / "data/simdrive100"
         parts = json.loads((base / "manifest.json").read_text())["parts"]

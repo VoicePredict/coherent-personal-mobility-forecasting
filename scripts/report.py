@@ -42,8 +42,8 @@ def paired(a, b, tag, rows):
     lo, hi = np.quantile(
         np.einsum("ij,jk->ik", draws(len(a)), delta.values), [0.025, 0.975], axis=0
     )
-    for k, m, l, h in zip(delta.columns, delta.mean(), lo, hi):
-        rows.append(dict(**tag, users=len(a), metric=k, delta_pp=m, lo95=l, hi95=h))
+    for metric, mean, lower, upper in zip(delta.columns, delta.mean(), lo, hi):
+        rows.append(dict(**tag, users=len(a), metric=metric, delta_pp=mean, lo95=lower, hi95=upper))
 
 
 COLS = ["coverage", "ead", "dest1km", "short1km", "route", "route9"]

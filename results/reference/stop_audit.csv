@@ -1,0 +1,2 @@
+dataset,lost_250,gained_250,net_losses,net_losses_on_ties,correct_simulated_stop,multiple_stops_in_replacement,median_full_m,median_reduced_m,ead_gains_on_losses
+simdrive100,109,51,58,57,109,109,1.8140089613,366.779920009,11

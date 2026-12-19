@@ -1,0 +1,11 @@
+panel,group,cases,users,issued,motion_rank_ead,Joint_Transformer_ead
+simdrive100_chronological,other_train,391,100,383,56.3361111111,82.1376984127
+simdrive100_chronological,no_train,8,7,8,64.2857142857,64.2857142857
+beijing_chronological,other_train,279,59,230,35.4333895859,48.3704478196
+beijing_chronological,no_train,222,40,156,21.4481442887,26.4876621294
+beijing_random_seed13,other_train,246,69,208,33.2016775495,42.5462460245
+beijing_random_seed13,no_train,159,43,132,35.935551087,37.5414553826
+geolife_chronological,other_train,432,81,282,25.1872915696,36.9964611418
+geolife_chronological,no_train,622,65,292,16.0395448107,16.6057540405
+geolife_random_seed13,other_train,372,87,268,29.3745444886,35.5099861261
+geolife_random_seed13,no_train,408,66,236,19.534928962,23.2822024407
