@@ -146,7 +146,9 @@ def run(panel, seed, pilot):
         if u.patience >= u.PATIENCE:
             break
     u.record_file.close()
-    u.model.load_state_dict(torch.load(u.best_model_path, map_location=u.device))
+    state = torch.load(u.best_model_path, map_location=u.device, weights_only=True)
+    u.model.load_state_dict(state)
+    del state
     # eval.py leaves dropout active. Keep that path; report deterministic
     # inference on the identical checkpoint separately, never select by test.
     payload = dict(keys=np.array([r["key"] for r in records["test"]]))

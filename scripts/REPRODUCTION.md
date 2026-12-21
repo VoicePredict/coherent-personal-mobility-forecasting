@@ -37,15 +37,25 @@ git -C outputs/vendor/TransGTE checkout --detach 1c4e72f6dbc68e9bf385c68925f6ed9
 
 [TransGTE](https://github.com/qzl408011458/TransGTE/tree/1c4e72f6dbc68e9bf385c68925f6ed971de83fc4) is a separate upstream dependency. Review the upstream source and its terms before running it. The model and training routines are imported from the pinned checkout, not redistributed here. The wrappers verify the revision and tracked source files. The grid code uses real tokens indexed from one for both padded and unpadded examples and reserves zero for padding. Inputs are city-specific; the predictor is not trained on the full GeoLife corpus.
 
-Use the CUDA training environment (reference: Python 3.10, PyTorch 2.1.1 with CUDA 12.1):
+**Reference environment.** The published neural comparisons used Python 3.10 and PyTorch 2.1.1 with CUDA 12.1. The [original revision and dependency list](https://github.com/VoicePredict/coherent-personal-mobility-forecasting/blob/c01a3468fadc33b04a9a41a582a2c46bdb6a6c74/requirements.neural.txt) are retained for provenance. That PyTorch release has [known security issues](https://github.com/advisories/GHSA-53q9-r3pm-6pq6). If an exact historical rerun is necessary, use that entire revision in an isolated environment with trusted, locally generated inputs and checkpoints only. Keep its outputs separate.
+
+**Current training environment.** Use CPython 3.11 on Linux x86-64 with an NVIDIA driver compatible with CUDA 12.6. The [training requirements](../requirements.neural.txt) pin PyTorch 2.14.1 and its dependencies by version and wheel SHA-256 for this platform. Only training and neural inference use this environment. Even with the original seeds, [numerical agreement across releases is not guaranteed](https://docs.pytorch.org/docs/stable/notes/randomness.html).
 
 ```bash
-python3.10 -m venv outputs/neural-env
+python3.11 -m venv outputs/neural-env
 source outputs/neural-env/bin/activate
 python -m pip install -r requirements.neural.txt
+python -m pip check
+# Optional compatibility check after preparation:
+bash scripts/reproduce.sh pilot
+# Full training for scoring:
 bash scripts/reproduce.sh train
 deactivate
 ```
+
+The pilot runs one epoch with seed 20260810 on reduced inputs for all five Joint Transformer panels and all three TransGTE panels. It checks training and inference for both models, including validation and checkpoint reload for TransGTE. Pilot forecasts are written to separate `pilot_joint/` and `pilot/` directories and are never scored as full runs.
+
+All eight pilots completed under the current environment. The two TransGTE adjacency matrices matched the originals exactly. Forecast coordinates differed on all seven panels with archived pilot predictions. These checks establish compatibility only; they do not measure changes in full-training accuracy. No reference results were replaced.
 
 Reactivate the **base** environment before scoring:
 

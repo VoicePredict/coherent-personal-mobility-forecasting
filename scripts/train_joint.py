@@ -101,7 +101,7 @@ def joint(train, test, dest, split, seeds, pilot):
                 torch.cat([net(a, b) for a, b in zip(xq.split(128), uq.split(128))]).cpu().numpy()
                 * 1000
             )
-        assert np.isfinite(pred).all()
+        assert pred.shape == (len(test), 10, 2) and np.isfinite(pred).all()
         np.save(dest / f"{seed}.npy", pred)
 
 

@@ -28,6 +28,13 @@ for _, _, _, _, g in BOX.values():
         ]
         assert np.array_equal(np.flatnonzero(row), expected)
     assert np.isin(a, [0, 1]).all()
-    with (PRIVATE / f"graph{g}.npy").open("xb") as h:
-        np.save(h, a.astype(np.uint8))
+    # A full run after a pilot may reuse only the exact same adjacency.
+    path = PRIVATE / f"graph{g}.npy"
+    if path.exists():
+        existing = np.load(path, allow_pickle=False, mmap_mode="r")
+        if existing.dtype != np.uint8 or not np.array_equal(existing, a):
+            raise ValueError(f"Existing graph does not match author adjacency: {path}")
+    else:
+        with path.open("xb") as h:
+            np.save(h, a.astype(np.uint8))
     print("verified author adjacency", g, flush=True)

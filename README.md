@@ -8,7 +8,7 @@ For a multi-cell grid winner, a directed road search uses the cell sequence as a
 
 ## Reproduction
 
-Use CPython 3.10 in a clean environment. Run commands from the repository root.
+Use CPython 3.10 for the personal method, data preparation and scoring. Run commands from the repository root. The optional [neural controls](scripts/REPRODUCTION.md#2-shared-neural-controls) use a separate Python 3.11 environment.
 
 ```bash
 python3.10 -m venv .venv
@@ -41,6 +41,8 @@ The first command downloads and verifies the archive, then prepares the private 
 The reference calculations used Linux x86-64, CPython 3.10.12, NumPy 2.0.2 and PROJ 9.3.0. The optional `--check` compares full-cohort retrieval metrics, paired intervals and emission counts against the [reference tables](results/reference/). It reports discrepancies rather than rounding them away. At the exact boundary of a learned region, floating-point distance calculations can change EAD on other platforms. See [reproduction details](scripts/README.md).
 
 ## Reproducing the manuscript
+
+The [manuscript revision](https://github.com/VoicePredict/coherent-personal-mobility-forecasting/tree/c01a3468fadc33b04a9a41a582a2c46bdb6a6c74) preserves the original training code and dependencies. The current neural environment updates PyTorch for security. The reference tables still report the original experiments, not a retraining with the updated libraries.
 
 The [reproduction guide](scripts/REPRODUCTION.md) covers the primary comparisons, the two restricted cohorts, masking and timing checks, the soft-coherence diagnostic, observation fractions, score weights, and shared neural predictors. It includes a crosswalk from manuscript sections to [reference CSVs](results/reference/). The personal forecast does not require PyTorch.
 
