@@ -4,17 +4,19 @@ Run from the root of a clean checkout. Use a standard interpreter (no `-O`). Gen
 
 ## 1. Personal forecasts and statistical analyses
 
-Use the [base environment](../README.md#reproduction) and [input instructions](../data/README.md). GeoLife 1.3 must be acquired under Microsoft's terms. SimDrive-100 needs no external download. For SimDrive-100 alone, use the commands in the main README. For the complete paper, prepare both inputs and run:
+Use the [base environment](../README.md#reproduction) and [input instructions](../data/README.md). GeoLife 1.3 must be acquired under Microsoft's terms. SimDrive-100 GPS inputs are provided. The two road graphs are not bundled. Follow the [graph preparation instructions](ROADS.md) before prediction. The exact reference inputs are required for an exact comparison. For SimDrive-100 alone, use the commands in the main README. For the complete paper, prepare both inputs and run:
 
 ```bash
 export WORKERS=4
 bash scripts/reproduce.sh personal
+python scripts/road_report.py geolife --check
+python scripts/road_report.py simdrive100 --check
 python scripts/publication.py --check
 bash scripts/reproduce.sh sensitivity
 python scripts/publication.py --sensitivity --check
 ```
 
-The first stage runs the primary 66% forecasts, retrieval and seven ablations and writes case files under `outputs/{geolife,simdrive100}_66/`. Use fresh files from this revision: earlier exports do not contain the masking and winner diagnostics. If the primary runs are already available, run `python scripts/publication.py` directly. The sensitivity stage additionally needs the primary cases, runs the three other prefix fractions and the separate weight experiments, then rebuilds all personal summaries in `outputs/tables/`. The paired contrast direction follows the column names: full minus variant for ablations, variant minus full for weight perturbations.
+The first stage runs the primary 66% forecasts, retrieval and seven ablations and writes case files under `outputs/{geolife,simdrive100}_66/`. Use fresh files from this revision: the adjacent training graph and road diagnostics are required. If the primary runs are already available, run `python scripts/publication.py` directly. The sensitivity stage additionally needs the primary cases, runs the three other prefix fractions and the separate weight experiments, then rebuilds all personal summaries in `outputs/tables/`. The paired contrast direction follows the column names: full minus variant for ablations, variant minus full for weight perturbations.
 
 For the first test query in each personal split, the masked and original records are evaluated separately. A difference in availability, candidate identity, destination, component scores, evidence, stored suffix, explicit route or timed point stops the run. Only the masked decision is scored. This check is distinct from testing training end times on **every chronological query**. The first 13 development IDs are 1 through 13 inclusive, not the first 13 rows of a CSV. SimDrive-100 IDs 86 through 100 define the simulation test group.
 
@@ -51,6 +53,8 @@ Reactivate the **base** environment before scoring:
 source .venv/bin/activate
 bash scripts/reproduce.sh evaluate
 python scripts/neural_report.py --check
+# Requires the sensitivity stage and both Beijing panels as well:
+python scripts/geometry_report.py --check
 ```
 
 The evaluations require the primary forecasts from step 1. No test target is included in the exported training inputs. For Beijing, complete trips are filtered within the existing personal partitions, and the personal forecast is recomputed using only local training history. Joint Transformer uses all outer training trips. TransGTE reserves the last 10% per person (rounded up) for validation.
@@ -64,6 +68,9 @@ The first two columns identify [aggregate reference files](../results/reference/
 | Files | Manuscript | Rebuild |
 | --- | --- | --- |
 | `retrieval_*.csv`, `families.csv` | Personal performance, overlap, historical support and restricted cohorts | personal |
+| `adjacent_*.csv`, `shortest_*.csv` | Directed refinement vs. cell centres and shortest road paths | road_report |
+| `continuity.csv`, `geometry_audit.csv` | Transition and routing counts for the reference run | geometry_report |
+| `destination_agreement.csv` | EAD and 1-km disagreement on common SimDrive-100 forecasts | evaluate |
 | `confidence_*.csv` | Operating points, matched budgets and risk–coverage curves | personal |
 | `masking.csv`, `ablation_audit.csv` | Masking and chronological availability; horizon and novelty counts | personal |
 | `ablation_metrics.csv`, `ablation_paired.csv` | Candidate removals and alternative scoring rules | personal |

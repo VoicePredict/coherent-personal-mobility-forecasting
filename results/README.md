@@ -23,6 +23,10 @@ GeoLife contributes 4,233 cases per split. A case refers to a trip **under a par
 | Prefix | Contents |
 | --- | --- |
 | retrieval | Metrics, paired differences and four mutually exclusive emission groups |
+| adjacent | Cell-centre and soft-corridor arms, fallback reasons and paired changes (corridor minus cell centres) |
+| shortest | Directed controls on the same decisions (corridor minus shortest); `scope=all` for the main table |
+| geometry_audit, continuity | Grid counts by branch and adjacency checks before road refinement |
+| destination_agreement | Pooled EAD and 1-km hits on 5,230 shared SimDrive-100 forecasts |
 | confidence | Thresholds, matched issuance budgets (pooled accepted percentages) and normalized areas under the risk–coverage curves (fractions, lower is better) |
 | families | Counts by winning family before and after the threshold |
 | ablation | Family removal, ranking and start-gap checks; no refitting |

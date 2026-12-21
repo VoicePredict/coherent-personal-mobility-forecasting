@@ -9,6 +9,7 @@ from scipy.spatial import cKDTree
 
 import forecasting as M
 import motion_rank as P
+import corridor
 import run_motion as run
 from neural_grid import PRIVATE, PANELS, SEEDS
 from neural_data import CFG, cohort, COUNTS
@@ -75,7 +76,9 @@ def evaluate_person(args):
     if name == "geolife":
         regs, _ = M.train_destination_clusters(tr, CFG)
     else:
-        _, regs, labels, grid, proj, lib, suffix = run.structures(tr + te, tr, uid, split, CFG)
+        personal_crs, regs, labels, grid, proj, lib, suffix = run.structures(
+            tr + te, tr, uid, split, CFG
+        )
         transform = Transformer.from_crs(4326, crs, always_xy=True)
     records = []
     eps = cKDTree([t.endpoint_xy for t in tr])
@@ -106,6 +109,8 @@ def evaluate_person(args):
             row["issued"] = int(issued)
             values = np.zeros(len(MET))
             if issued:
+                item, geometry = corridor.refine(item, P.masked(t, i), i, personal_crs, proj)
+                row["geometry"] = geometry.get("kind", "none")
                 y = item[0]
                 z = run.evaluate(item, t, i, tr, len(te), regs, split, CFG)
                 values = [*outcome(t, i, regs, (y.dest_x, y.dest_y)), z[7], z[8]]

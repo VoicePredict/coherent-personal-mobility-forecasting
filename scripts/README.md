@@ -6,6 +6,8 @@ From the repository root, install [the pinned dependencies](../requirements.lock
 
 ## Primary experiment
 
+First [prepare the map for each dataset](ROADS.md). Road files are never downloaded by the prediction scripts.
+
 ```bash
 python scripts/run_motion.py simdrive100 --workers 4 --ablations
 python scripts/report.py simdrive100 --ablations --check
@@ -20,6 +22,8 @@ Each driver is processed independently. After a 75% training split, the metric p
 - [kinematic.py](kinematic.py): displacement and time estimates from personal motion features, with leave-one-trip-out reliability estimates within training.
 - [motion_rank.py](motion_rank.py): route support, start-gap attenuation, selection, retrieval and ablations.
 - [run_motion.py](run_motion.py): splits, masking, evaluation and validation of one row per case and arm.
+- [corridor.py](corridor.py), [road_network.py](road_network.py) and [road_anchors.py](road_anchors.py): directed grid-path refinement and fallback.
+- [road_report.py](road_report.py): paired road controls and routing diagnostics for primary runs with `--ablations`.
 - [report.py](report.py): emission, overlap, individual means, paired bootstrap and risk–coverage summaries. Use the same options as for prediction.
 
 Each ordinary run replaces the local results under `outputs/<dataset>_<prefix>/`. `--limit-users N` is a smoke test only. Its output has the suffix `_sample` and is not used by the report.

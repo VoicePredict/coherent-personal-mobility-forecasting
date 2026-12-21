@@ -1,8 +1,10 @@
 # Confidence-Aware Personalized Mobility Forecasting with Destination–Route Coherence
 
-`motion_rank` selects a destination, a route continuation and a position five minutes ahead from one person's training history and the observed trip prefix. The four candidate families are direct historical retrieval, destination regions, grid transitions and motion extrapolation. No map or semantic labels are used at prediction time.
+`motion_rank` selects a destination, a route continuation and a position five minutes ahead from one person's training history and the observed trip prefix. The four candidate families are direct historical retrieval, destination regions, transitions between adjacent grid cells and motion extrapolation. No semantic labels are used.
 
-Candidates are rejected if the start gap exceeds 1 km or the route endpoint differs from the proposed destination by more than 500 m. A grid path must also reach its target cell. Among admissible candidates, the largest selection score wins. The selected candidate's own evidence score is then compared with 0.48. There is no second selection on rejection. These conditions do not establish road-network feasibility.
+Candidates are rejected if the start gap exceeds 1 km or the route endpoint differs from the proposed destination by more than 500 m. A grid path must also reach its target cell. Among admissible candidates, the largest selection score wins. The selected candidate's own evidence score is then compared with 0.48. There is no second selection on rejection.
+
+For a multi-cell grid winner, a directed road search uses the cell sequence as a soft corridor. If neither standard nor alternative projections give an admissible path, the cell-centre route and timed point are retained. The road search cannot change the destination, score or decision to issue a forecast. A single cell is a local estimate. Historical and extrapolated routes are not routed on the network.
 
 ## Reproduction
 
@@ -15,19 +17,23 @@ python -m pip install -r requirements.lock.txt
 python -m unittest discover -s tests -v
 ```
 
-[SimDrive-100](data/simdrive100/) is included. An optional short run with `--limit-users 1` writes to a separate sample directory.
+The [SimDrive-100 GPS records](data/simdrive100/) are included. **Road graphs are not distributed.** Prepare the relevant network first using the [map instructions](scripts/ROADS.md). The commands below assume the reference network files are already available locally. An optional short run with `--limit-users 1` writes to a separate sample directory.
 
 ```bash
+python scripts/prepare_roads.py simdrive100 data/private/berlin.net.xml
 python scripts/run_motion.py simdrive100 --workers 4 --ablations
 python scripts/report.py simdrive100 --ablations --check
+python scripts/road_report.py simdrive100 --check
 ```
 
 GeoLife 1.3 must be obtained separately. Review the [Microsoft download and licence terms](https://www.microsoft.com/en-us/download/details.aspx?id=52367) before acquisition. For an existing archive or extracted release, see [input preparation](data/README.md).
 
 ```bash
 python scripts/setup_geolife.py --accept-license
+python scripts/prepare_roads.py geolife data/private/beijing_common_simplified.graphml
 python scripts/run_motion.py geolife --workers 4 --ablations
 python scripts/report.py geolife --ablations --check
+python scripts/road_report.py geolife --check
 ```
 
 The first command downloads and verifies the archive, then prepares the private input. Only run it if you accept the applicable terms. The other commands write case records and aggregate summaries under `outputs/`, excluded from Git. Do not redistribute private outputs.
@@ -46,10 +52,14 @@ At a 66% observed prefix and an evidence threshold of 0.48:
 
 | Dataset | Cases | Issued | Coverage | All-case EAD | EAD difference vs. top-15, pp (95% CI) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| GeoLife, both splits | 8,466 | 7,017 | 81.65% | 56.99% | +2.56 [1.20, 3.93] |
+| GeoLife, both splits | 8,466 | 7,012 | 81.52% | 56.87% | +2.45 [1.11, 3.80] |
 | SimDrive-100, chronological | 5,249 | 5,230 | 99.64% | 81.86% | +0.35 [−0.22, 0.91] |
 
-Percentages give each individual equal weight; counts are pooled. Abstentions are unsuccessful in all-case EAD. The internal retrieval control takes the first geometrically admissible analogue among up to 15 ranked personal trips. The interval for SimDrive-100 includes zero. [Metric definitions, sensitivity analyses and neural comparisons](results/README.md).
+Percentages give each individual equal weight; counts are pooled. Abstentions are unsuccessful in all-case EAD. The internal retrieval control takes the first geometrically admissible analogue among up to 15 ranked personal trips. The interval for SimDrive-100 includes zero. Route agreement at 350 m was 51.64% on GeoLife and 82.32% on SimDrive-100. Among issued multi-cell grid forecasts, 1,179 of 1,377 and 273 of 288 respectively used road paths.
+
+On SimDrive-100 the selective method led the Joint Transformer on EAD (81.86% vs. 64.41%), but not on destination accuracy within 1 km (90.00% vs. 95.35%). See the [common-forecast counts](results/reference/destination_agreement.csv). Similarity to the leading analogue gave lower mean EAD risk across acceptance budgets on both datasets. Removing the soft endpoint term improved EAD while reducing 250 m accuracy on SimDrive-100; this ablation retains the hard geometric checks and road search.
+
+[Metric definitions, sensitivity analyses and neural comparisons](results/README.md).
 
 ## Licences
 

@@ -15,6 +15,7 @@ from pyproj import Transformer
 
 import forecasting as M
 import inputs
+import corridor
 import motion_rank as P
 from motion_rank import FROZEN, TOP, NAMES
 
@@ -171,7 +172,7 @@ def worker(args):
             if label == "chronological" and max(ends) > until:
                 tr = [a for a, end in zip(train, ends) if end <= until]
                 assert len(tr) >= 2
-            _, regs, labels, grid, project, lib, suffix = (
+            crs, regs, labels, grid, project, lib, suffix = (
                 base if tr is train else structures(trips, tr, uid, label, cfg)
             )
             choices, order = P.decisions(
@@ -201,6 +202,18 @@ def worker(args):
                         choices[FROZEN],
                     )
                 )
+            # Decode every distinct grid winner before looking at the suffix.
+            prefix = P.masked(t, i)
+            decoded = {}
+            for choice in choices.values():
+                key = route_id(choice[0] if choice else None)
+                if key not in decoded:
+                    decoded[key] = corridor.refine(choice, prefix, i, crs, project)
+            controls = abl and frac == 0.66 and not weights
+            if controls:
+                import road_report
+
+                plain, other = corridor.refine(choices[FROZEN], prefix, i, crs, project, plain=True)
             # Ground truth enters only after every arm has selected a candidate.
             meta = dict(
                 driver_id=uid,
@@ -217,8 +230,13 @@ def worker(args):
             for name, item in choices.items():
                 y = item[0] if item else None
                 ident = route_id(y)
+                refined, info = decoded[ident]
                 if ident not in cache:
-                    cache[ident] = evaluate(item, t, i, tr, len(test), regs, label, cfg)
+                    cache[ident] = evaluate(refined, t, i, tr, len(test), regs, label, cfg)
+                if controls and name == FROZEN:
+                    audit.update(
+                        road_report.audit(item, refined, plain, info, other, t, i, cache[ident])
+                    )
                 rows.append(
                     dict(
                         **meta,
@@ -226,9 +244,12 @@ def worker(args):
                         mask_checked=int(j == 0),
                         arm=name,
                         family=P.family(y),
+                        geometry=info.get("kind", "none"),
+                        grid_steps=info.get("steps", 0),
+                        grid_max_m=info.get("max_step", 0.0),
                         q=item[1].confidence if item else 0.0,
-                        gap_m=item[2] if item else 0.0,
-                        endpoint_m=M.candidate_conflict_m(y) if y else 0.0,
+                        gap_m=refined[2] if item else 0.0,
+                        endpoint_m=M.candidate_conflict_m(refined[0]) if y else 0.0,
                         **dict(zip(NAMES, cache[ident])),
                     )
                 )
@@ -273,6 +294,9 @@ def main():
         parser.error("--weights requires a separate run at 66%")
     if not __debug__ or args.workers < 1 or (args.limit_users is not None and args.limit_users < 1):
         parser.error("Use positive counts and run without -O")
+    from prepare_roads import verified
+
+    verified(args.dataset)
     cfg = M.read_config(ROOT / "config/publication.json")
     cfg["experiment"]["observed_fraction"] = args.prefix / 100.0
     if args.dataset == "simdrive100":

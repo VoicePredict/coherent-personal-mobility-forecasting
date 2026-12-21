@@ -1,3 +1,3 @@
 dataset,panel,policy,left,right,users,metric,delta_pp,lo95,hi95
-geolife,both,q048,motion_rank,no_soft,103,dest250,-0.312280557961,-1.20390031889,0.554659325939
+geolife,both,q048,motion_rank,no_soft,103,dest250,-0.256225628298,-1.14594827147,0.610817595907
 simdrive100,chronological,q048,motion_rank,no_soft,100,dest250,1.10722909713,0.444849694436,1.82476498399

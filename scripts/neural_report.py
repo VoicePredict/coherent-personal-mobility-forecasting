@@ -100,6 +100,31 @@ def city(panel, x, tables):
                 )
 
 
+def destination_agreement(panel, x):
+    """Pooled binary outcomes on trips served by both joint systems."""
+    common = x[x.issued == 1]
+    if common.empty:
+        raise ValueError("No common forecasts")
+    rows = []
+    for model in (FROZEN, JT):
+        pair = scores(common, model)[["dest1000m", "ead"]]
+        if not pair.isin([0, 1]).all().all():
+            raise ValueError("Expected finite binary destination hits")
+        near, region = pair.astype(bool).values.T
+        rows.append(
+            dict(
+                panel=panel,
+                method=model,
+                cases=len(common),
+                both=int((near & region).sum()),
+                d1000_only=int((near & ~region).sum()),
+                ead_only=int((region & ~near).sum()),
+                neither=int((~near & ~region).sum()),
+            )
+        )
+    return rows
+
+
 def exposure(panel, x, tables):
     for group, flag in [("other_train", x.shared), ("no_train", ~x.shared)]:
         y = x[x.novel & flag]
@@ -128,6 +153,7 @@ if __name__ == "__main__":
         x = pd.read_csv(PRIVATE / panel / "scores.csv.gz", float_precision="round_trip")
         if panel.startswith("simdrive100"):
             x = histories(x, read("simdrive100"))
+            tables["destination_agreement"] = destination_agreement(panel, x)
         city(panel, x, tables)
         exposure(panel, x, tables)
     geo = pd.concat(

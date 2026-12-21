@@ -1,0 +1,4 @@
+dataset,panel,cases,issued,multi,soft,shortest,both,same,changed,only_soft,only_shortest,neither,standard,standard_same
+geolife,both,8466,7012,1377,1179,1179,1179,1048,131,0,0,198,793,688
+geolife,chronological,4233,3434,731,632,632,632,564,68,0,0,99,422,371
+geolife,random_seed13,4233,3578,646,547,547,547,484,63,0,0,99,371,317

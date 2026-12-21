@@ -6,7 +6,7 @@ GPS observations from **100 synthetic drivers** in Berlin, Germany. These are si
 
 The 90-day simulation started on 5 January 2026. Driver schedules included recurring, occasional and single-visit parking locations. The simulation used OMoSim 2.6.3 for synthetic activity patterns and SUMO 1.29.0 for vehicle movement on an OpenStreetMap-derived network. The road network came from the [Geofabrik Berlin extract](https://download.geofabrik.de/europe/germany/berlin/) dated 16 December 2026 (source MD5: `2f17c89c842ed9a90fb70296acd89b92`). The extract is a simulation input, not a reconstruction of historical traffic.
 
-Of 27,896 simulated trips, 20,841 met the study criteria: at least ten observations, duration at least 300 seconds, and at least 20 eligible trips per driver. This directory contains the complete evaluation input: **15,923,895 observations**. It does not contain the excluded trips, parking identifiers, network, activity labels or simulation state. The prediction model uses neither a map nor semantic data.
+Of 27,896 simulated trips, 20,841 met the study criteria: at least ten observations, duration at least 300 seconds, and at least 20 eligible trips per driver. This directory contains the complete GPS evaluation input: **15,923,895 observations**. It does not contain the excluded trips, parking identifiers, network, activity labels or simulation state. The [road network](../../scripts/ROADS.md) must be prepared separately for grid-path refinement. No semantic data enter prediction.
 
 ## Schema
 

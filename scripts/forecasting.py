@@ -370,6 +370,12 @@ def build_grid_model(
         end_cell = seq[-1]
         model.destination_counts[end_cell] = model.destination_counts.get(end_cell, 0) + 1
         for src, dst in zip(seq, seq[1:]):
+            # Count observed directed eight-neighbour steps only. Visits
+            # and terminal cells above are independent of edge eligibility.
+            x, y = parse_cell_id(src)
+            a, b = parse_cell_id(dst)
+            if max(abs(x - a), abs(y - b)) != 1:
+                continue
             model.transition_counts.setdefault(src, {})
             model.transition_counts[src][dst] = model.transition_counts[src].get(dst, 0) + 1
     return model

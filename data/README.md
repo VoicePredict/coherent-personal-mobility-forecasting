@@ -1,6 +1,6 @@
 # Inputs
 
-[SimDrive-100](simdrive100/) is included. Each partition is verified against the manifest before use.
+[SimDrive-100 GPS records](simdrive100/) are included. Follow the [separate road input instructions](../scripts/ROADS.md) for both datasets. Each partition is verified against the manifest before use.
 
 ## GeoLife GPS Trajectories, release 1.3
 

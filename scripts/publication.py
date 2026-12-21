@@ -28,6 +28,10 @@ def save(name, table, check=False):
         indices = [k for k in INDEX if k in ref]
         if name == "confidence_matched":
             indices.append("issued")
+        if name == "geometry_audit":
+            indices.extend(["split", "alpha", "population"])
+        if name.endswith("_reasons"):
+            indices.extend(["stage", "initial_status"])
         if name == "masking":
             indices.append("split_label")
         if not indices:

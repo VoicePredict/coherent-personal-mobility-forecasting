@@ -1,5 +1,5 @@
-dataset,policy,direct,region,grid,motion
-geolife,admissible,4613,258,2135,1373
-geolife,q048,4588,244,1883,302
-simdrive100,admissible,4683,106,357,103
-simdrive100,q048,4683,106,340,101
+dataset,policy,direct,grid,motion,region
+geolife,admissible,4555,2153,1408,260
+geolife,q048,4531,1936,301,244
+simdrive100,admissible,4683,357,103,106
+simdrive100,q048,4683,340,101,106

@@ -27,3 +27,10 @@ outputs/
 logs/
 tmp/
 *.log
+
+# Local reference networks and derived street indexes
+*.net.xml
+*.graphml
+*.osm.xml
+*.osm.pbf
+*.npz

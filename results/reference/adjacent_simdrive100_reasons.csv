@@ -1,0 +1,7 @@
+dataset,panel,policy,stage,initial_status,n
+simdrive100,chronological,q048,fallback,budget,15
+simdrive100,chronological,q048,flexible,budget,58
+simdrive100,chronological,q048,standard,road,215
+simdrive100,chronological,admissible,fallback,budget,15
+simdrive100,chronological,admissible,flexible,budget,58
+simdrive100,chronological,admissible,standard,road,232
