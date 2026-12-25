@@ -44,8 +44,35 @@ case "$stage" in
     python scripts/neural_score.py --workers "$workers"
     python scripts/neural_report.py
     ;;
+  mopsi-personal)
+    zip=${MOPSI_ZIP:-data/private/MopsiRoutes2014.zip}
+    python scripts/mopsi/archive.py "$zip"
+    python scripts/mopsi/roads.py
+    python scripts/mopsi/run.py "$zip" "$workers"
+    python scripts/mopsi/analyze.py
+    python scripts/mopsi/controls.py "$zip"
+    python scripts/mopsi/audit.py
+    ;;
+  mopsi-prepare)
+    python scripts/mopsi/joint_prepare.py "${MOPSI_ZIP:-data/private/MopsiRoutes2014.zip}"
+    ;;
+  mopsi-train)
+    python scripts/mopsi/joint_train.py
+    ;;
+  mopsi-evaluate)
+    zip=${MOPSI_ZIP:-data/private/MopsiRoutes2014.zip}
+    python scripts/mopsi/joint_score.py "$zip"
+    python scripts/endpoint_errors.py mopsi --archive "$zip"
+    ;;
+  supplement)
+    for ds in geolife simdrive100; do
+      python scripts/endpoint_errors.py "$ds"
+    done
+    python scripts/transgte_rescore.py
+    python scripts/supplement.py
+    ;;
   *)
-    echo "Usage: bash scripts/reproduce.sh {personal|sensitivity|prepare|pilot|train|evaluate}" >&2
+    echo "Usage: bash scripts/reproduce.sh {personal|sensitivity|prepare|pilot|train|evaluate|mopsi-personal|mopsi-prepare|mopsi-train|mopsi-evaluate|supplement}" >&2
     exit 2
     ;;
 esac

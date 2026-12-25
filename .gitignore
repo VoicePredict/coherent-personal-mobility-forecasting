@@ -34,3 +34,12 @@ tmp/
 *.osm.xml
 *.osm.pbf
 *.npz
+
+# Mopsi archive, recordings and private intermediate data
+*Mopsi*.zip
+*mopsi*.zip
+routes/
+joensuu.json
+*.npy
+*.pkl
+*.csv.gz

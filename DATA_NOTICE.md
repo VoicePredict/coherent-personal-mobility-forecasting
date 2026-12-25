@@ -11,3 +11,7 @@ The evaluation-only stop groups are included under the same database licence. Th
 ## GeoLife
 
 GeoLife GPS Trajectories 1.3 is owned by Microsoft and subject to the [Microsoft Research licence](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/User20Guide-1.2.pdf). Users must obtain it from [Microsoft](https://www.microsoft.com/en-us/download/details.aspx?id=52367) and comply with those terms. No licence to redistribute GeoLife or derived trajectories is granted here. Only aggregate evaluation statistics are provided.
+
+## Mopsi Routes 2014
+
+Obtain the original archive from the [University of Eastern Finland's Mopsi dataset page](https://cs.uef.fi/mopsi/routes/dataset/) and follow the source terms and citation guidance. The software licence does not cover the recordings. This repository distributes only aggregate results, not raw routes, user identifiers, individual forecasts or learned parameters. The Joensuu graph is prepared separately from data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.

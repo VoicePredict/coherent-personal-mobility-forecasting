@@ -42,11 +42,24 @@ The reference calculations used Linux x86-64, CPython 3.10.12, NumPy 2.0.2 and P
 
 ## Reproducing the manuscript
 
-The [manuscript revision](https://github.com/VoicePredict/coherent-personal-mobility-forecasting/tree/c01a3468fadc33b04a9a41a582a2c46bdb6a6c74) preserves the original training code and dependencies. The current neural environment updates PyTorch for security. The reference tables still report the original experiments, not a retraining with the updated libraries.
+The [historical GeoLife and SimDrive-100 revision](https://github.com/VoicePredict/coherent-personal-mobility-forecasting/tree/c01a3468fadc33b04a9a41a582a2c46bdb6a6c74) preserves the original training code and dependencies for those two datasets. Use this checkout for Mopsi and Tables S1–S4. The current neural environment updates PyTorch for security. The reference tables still report the original experiments, not a retraining with the updated libraries.
 
 The [reproduction guide](scripts/REPRODUCTION.md) covers the primary comparisons, the two restricted cohorts, masking and timing checks, the soft-coherence diagnostic, observation fractions, score weights, and shared neural predictors. It includes a crosswalk from manuscript sections to [reference CSVs](results/reference/). The personal forecast does not require PyTorch.
 
 After both primary runs above, `python scripts/publication.py --check` rebuilds and checks the primary tables, including the supplementary cohorts and ablations. The [SimDrive-100 stop groups](data/simdrive100/evaluation/stops.csv) are used only in the retrospective report. They are never supplied to a forecaster.
+
+### Mopsi and supplementary analyses
+
+[Mopsi Routes 2014](scripts/MOPSI.md) uses the same fixed selector and the two GeoLife split protocols. The guide covers archive verification, the Joensuu graph, personal forecasts, retrieval, return-trip sensitivity and ten Joint Transformer fits. Neither real-world GPS dataset is bundled.
+
+[Tables S1–S4](results/supplement/) can be inspected without downloading trajectories. In the base environment, the following commands validate the published aggregates and rebuild the supplementary views under `outputs/reference-view/`. This is a consistency check, not retraining.
+
+```bash
+python scripts/verify_release.py --from-reference
+python scripts/supplement.py --from-reference
+```
+
+For a new run, follow the [full protocol](scripts/REPRODUCTION.md). Exact road and timing scores depend on the input graphs. TransGTE retraining can change destination scores even with identical seeds; the [published per-seed summaries](results/reference/transgte/seed_means.csv) reproduce the reported point estimates without private predictions.
 
 ## Main results
 
@@ -56,10 +69,11 @@ At a 66% observed prefix and an evidence threshold of 0.48:
 | --- | ---: | ---: | ---: | ---: | ---: |
 | GeoLife, both splits | 8,466 | 7,012 | 81.52% | 56.87% | +2.45 [1.11, 3.80] |
 | SimDrive-100, chronological | 5,249 | 5,230 | 99.64% | 81.86% | +0.35 [−0.22, 0.91] |
+| Mopsi, both splits | 2,880 | 2,372 | 87.26% | 66.28% | +12.09 [6.39, 18.80] |
 
 Percentages give each individual equal weight; counts are pooled. Abstentions are unsuccessful in all-case EAD. The internal retrieval control takes the first geometrically admissible analogue among up to 15 ranked personal trips. The interval for SimDrive-100 includes zero. Route agreement at 350 m was 51.64% on GeoLife and 82.32% on SimDrive-100. Among issued multi-cell grid forecasts, 1,179 of 1,377 and 273 of 288 respectively used road paths.
 
-On SimDrive-100 the selective method led the Joint Transformer on EAD (81.86% vs. 64.41%), but not on destination accuracy within 1 km (90.00% vs. 95.35%). See the [common-forecast counts](results/reference/destination_agreement.csv). Similarity to the leading analogue gave lower mean EAD risk across acceptance budgets on both datasets. Removing the soft endpoint term improved EAD while reducing 250 m accuracy on SimDrive-100; this ablation retains the hard geometric checks and road search.
+On SimDrive-100 the selective method led the Joint Transformer on EAD (81.86% vs. 64.41%), but not on destination accuracy within 1 km (90.00% vs. 95.35%). See the [common-forecast counts](results/reference/destination_agreement.csv). Similarity to the leading analogue gave lower mean EAD risk across acceptance budgets on GeoLife and SimDrive-100. Removing the soft endpoint term improved EAD while reducing 250 m accuracy on SimDrive-100; this ablation retains the hard geometric checks and road search.
 
 [Metric definitions, sensitivity analyses and neural comparisons](results/README.md).
 
@@ -68,3 +82,4 @@ On SimDrive-100 the selective method led the Joint Transformer on EAD (81.86% vs
 - [Software](LICENSE): MIT.
 - [SimDrive-100](data/simdrive100/README.md): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Contains information from OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - [GeoLife](DATA_NOTICE.md): Microsoft Research terms; no trajectories or derived coordinates are included.
+- [Mopsi Routes 2014](DATA_NOTICE.md#mopsi-routes-2014): separate download; aggregate results only.

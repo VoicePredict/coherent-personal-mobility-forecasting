@@ -1,6 +1,6 @@
 # Road inputs
 
-Only the road-refinement step uses a network. Neither graph is distributed. No test trajectories, user identifiers or stop locations are needed to prepare either graph. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
+Only the road-refinement step uses a network. No road graphs are distributed. See [Joensuu](MOPSI.md#joensuu-road-network) for Mopsi. No test trajectories, user identifiers or stop locations are needed to prepare a graph. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 ## Reference files
 

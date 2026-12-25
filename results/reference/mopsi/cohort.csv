@@ -1,0 +1,2 @@
+files,points,invalid,nonpositive,eligible,duplicate_eligible,short_time,archive_users,retained_users,retained,retained_points,train_per_split,test_per_split,median_trips,top3_share,median_days
+6779,7850387,0,1117,5923,0,856,51,32,5722,7668767,4282,1440,65.50000000,0.46976582,577.41715910

@@ -1,0 +1,6 @@
+dataset,panel,group,policy,cases,both,only_motion_rank,only_top15,neither
+geolife,both,all,q048,8466,6678,334,188,1266
+simdrive100,chronological,all,q048,5249,5188,42,11,8
+mopsi,both,all,q048,2880,1925,447,23,485
+mopsi,chronological,all,q048,1440,897,285,5,253
+mopsi,random_seed13,all,q048,1440,1028,162,18,232

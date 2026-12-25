@@ -4,6 +4,8 @@ For the complete set of tables, including neural training, restricted cohorts an
 
 From the repository root, install [the pinned dependencies](../requirements.lock.txt) and follow [the input instructions](../data/README.md). Use a normal interpreter, without `-O`, so numerical and training-only assertions remain active.
 
+For Mopsi Routes 2014, use the [Mopsi protocol](MOPSI.md). The [supplementary exports](supplement.py) and [release verifier](verify_release.py) operate on aggregate tables from all three datasets.
+
 ## Primary experiment
 
 First [prepare the map for each dataset](ROADS.md). Road files are never downloaded by the prediction scripts.

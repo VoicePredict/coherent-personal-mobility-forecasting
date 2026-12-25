@@ -146,7 +146,7 @@ def structures(trips, tr, uid, label, cfg):
     return crs, regs, labels, grid, project, lib, suffix
 
 
-def worker(args):
+def worker(args, diagnostics=None):
     uid, trips, cfg, abl, weights = args
     if weights:
         import sensitivity
@@ -225,6 +225,8 @@ def worker(args):
                 interior=t.t_s[i] + 300.0 < t.t_s[-1],
                 novel=min(M.euclid(*a.endpoint_xy, *t.endpoint_xy) for a in tr) > 200.0,
             )
+            if diagnostics is not None:
+                meta.update(diagnostics(t, i, regs))
             cache = {}
             audit = soft_diagnostic(choices, t, regs) if abl else {}
             for name, item in choices.items():

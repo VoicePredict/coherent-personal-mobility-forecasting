@@ -234,7 +234,7 @@ def streets():
     net.turns = NoTurns()
     _, labels = connected_components(net.mat, directed=True, connection="strong")
     net.ok = np.flatnonzero(labels == np.argmax(np.bincount(labels)))
-    print("Beijing directed edges, transitions, main edges", n, net.mat.nnz, len(net.ok))
+    print("OSM directed edges, transitions, main edges", n, net.mat.nnz, len(net.ok))
     net.lines = [pts[i:j] for i, j in zip(ptr, ptr[1:])]
     net.s = [cum(v) for v in net.lines]
     lengths = np.array([s[-1] for s in net.s])
@@ -250,7 +250,7 @@ def streets():
         samples[k : k + sz] = interp(net.lines[i], net.s[i], np.linspace(0, lengths[i], sz))
         k += sz
     net.tree = cKDTree(samples)
-    print("Beijing snap samples", k)
+    print("OSM snap samples", k)
     return net
 
 
